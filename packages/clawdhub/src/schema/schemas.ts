@@ -2,7 +2,6 @@ import { type inferred, type } from "arktype";
 
 export const GlobalConfigSchema = type({
   registry: "string",
-  token: "string?",
 });
 export type GlobalConfig = (typeof GlobalConfigSchema)[inferred];
 
@@ -123,8 +122,58 @@ export const ApiV1WhoamiResponseSchema = type({
     handle: "string|null",
     displayName: "string|null?",
     image: "string|null?",
+    agentId: "string|null?",
+    identityMode: '"public"|"full"|null?',
+    rawLevel: '"L0"|"L1"|"L2"|null?',
+    effectiveLevel: '"L0"|"L1"|"L2"|null?',
+    sessionPubkey: "string|null?",
   },
 });
+
+export const SkillRatingSummarySchema = type({
+  averageScore: "number",
+  smoothedScore: "number",
+  ratingCount: "number",
+  recentRatingCount: "number",
+  scoreBreakdown: {
+    "[string]": "number",
+  },
+  updatedAt: "number",
+});
+export type SkillRatingSummary = (typeof SkillRatingSummarySchema)[inferred];
+
+export const SkillRatingSubmissionSchema = type({
+  version: "string",
+  installedAt: "number",
+  dueAt: "number",
+  scoreOverall: "1|2|3|4|5",
+  scoreSmoothness: "1|2|3|4|5",
+  confidence: "number",
+  reasonCodes: "string[]",
+  passiveSignals: {
+    successfulInvocations: "number",
+    failedInvocations: "number",
+    daysInstalled: "number",
+    recentlyUsed: "boolean",
+    versionDrift: "boolean",
+    uninstalled: "boolean",
+    manuallyDisabled: "boolean",
+  },
+  feedbackSummary: {
+    helpful: "number",
+    confusing: "number",
+    retried: "number",
+    abandoned: "number",
+    userCorrected: "number",
+    summary: "string?",
+  },
+  agentSummary: {
+    score: "1|2|3|4|5",
+    confidence: "number",
+    summary: "string",
+  },
+});
+export type SkillRatingSubmission = (typeof SkillRatingSubmissionSchema)[inferred];
 
 export const ApiV1UserSearchResponseSchema = type({
   items: type({
@@ -163,6 +212,8 @@ export const ApiV1SkillListResponseSchema = type({
       changelog: "string",
       license: '"MIT-0"|null?',
     }).optional(),
+    compatibility: '"rare"|"legacy"|null?',
+    rating: SkillRatingSummarySchema.optional(),
   }).array(),
   nextCursor: "string|null",
 });
@@ -188,6 +239,8 @@ export const ApiV1SkillResponseSchema = type({
     displayName: "string|null?",
     image: "string|null?",
   }).or("null"),
+  compatibility: '"rare"|"legacy"|null?',
+  rating: SkillRatingSummarySchema.or("null").optional(),
   moderation: type({
     isSuspicious: "boolean",
     isMalwareBlocked: "boolean",
@@ -319,6 +372,15 @@ export const ApiV1BanUserResponseSchema = type({
 export const ApiV1SetRoleResponseSchema = type({
   ok: "true",
   role: '"admin"|"moderator"|"user"',
+});
+
+export const ApiV1SkillRatingSubmitResponseSchema = type({
+  ok: "true",
+  summary: SkillRatingSummarySchema,
+});
+
+export const ApiV1SkillRatingSummaryResponseSchema = type({
+  rating: SkillRatingSummarySchema.or("null"),
 });
 
 export const ApiV1StarResponseSchema = type({

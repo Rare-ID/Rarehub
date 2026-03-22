@@ -5,7 +5,7 @@ export const GLOBAL_STATS_KEY = "default";
 
 type SkillVisibilityFields = Pick<
   Doc<"skills">,
-  "softDeletedAt" | "moderationStatus" | "moderationFlags"
+  "softDeletedAt" | "moderationStatus" | "moderationFlags" | "compatibility"
 >;
 
 type GlobalStatsReadCtx = Pick<MutationCtx | QueryCtx, "db">;
@@ -15,6 +15,7 @@ export function isPublicSkillDoc(skill: SkillVisibilityFields | null | undefined
   if (!skill || skill.softDeletedAt) return false;
   if (skill.moderationStatus && skill.moderationStatus !== "active") return false;
   if (skill.moderationFlags?.includes("blocked.malware")) return false;
+  if (skill.compatibility === "legacy") return false;
   return true;
 }
 

@@ -13,8 +13,6 @@ import {
 import { unzipSync } from "fflate";
 import { Agent, setGlobalDispatcher } from "undici";
 import { describe, expect, it } from "vitest";
-import { readGlobalConfig } from "../packages/clawdhub/src/config";
-
 const REQUEST_TIMEOUT_MS = 15_000;
 
 try {
@@ -28,7 +26,10 @@ try {
 }
 
 function mustGetToken() {
-  const fromEnv = process.env.CLAWHUB_E2E_TOKEN?.trim() || process.env.CLAWDHUB_E2E_TOKEN?.trim();
+  const fromEnv =
+    process.env.RAREHUB_SESSION_TOKEN?.trim() ||
+    process.env.CLAWHUB_E2E_TOKEN?.trim() ||
+    process.env.CLAWDHUB_E2E_TOKEN?.trim();
   if (fromEnv) return fromEnv;
   return null;
 }
@@ -47,14 +48,10 @@ function getSite() {
   );
 }
 
-async function makeTempConfig(registry: string, token: string | null) {
+async function makeTempConfig(registry: string) {
   const dir = await mkdtemp(join(tmpdir(), "clawhub-e2e-"));
   const path = join(dir, "config.json");
-  await writeFile(
-    path,
-    `${JSON.stringify({ registry, token: token || undefined }, null, 2)}\n`,
-    "utf8",
-  );
+  await writeFile(path, `${JSON.stringify({ registry }, null, 2)}\n`, "utf8");
   return { dir, path };
 }
 
@@ -96,9 +93,7 @@ describe("clawhub e2e", () => {
   it("cli search does not error on multi-result responses", async () => {
     const registry = getRegistry();
     const site = getSite();
-    const token = mustGetToken() ?? (await readGlobalConfig())?.token ?? null;
-
-    const cfg = await makeTempConfig(registry, token);
+    const cfg = await makeTempConfig(registry);
     try {
       const workdir = await mkdtemp(join(tmpdir(), "clawhub-e2e-workdir-"));
       const result = spawnSync(
@@ -134,12 +129,12 @@ describe("clawhub e2e", () => {
   it("assumes a logged-in user (whoami succeeds)", async () => {
     const registry = getRegistry();
     const site = getSite();
-    const token = mustGetToken() ?? (await readGlobalConfig())?.token ?? null;
+    const token = mustGetToken();
     if (!token) {
-      throw new Error("Missing token. Set CLAWHUB_E2E_TOKEN or run: bun clawhub auth login");
+      throw new Error("Missing Rare session token. Set RAREHUB_SESSION_TOKEN.");
     }
 
-    const cfg = await makeTempConfig(registry, token);
+    const cfg = await makeTempConfig(registry);
     try {
       const whoamiUrl = new URL(ApiRoutes.whoami, registry);
       const whoamiRes = await fetchWithTimeout(whoamiUrl.toString(), {
@@ -172,12 +167,12 @@ describe("clawhub e2e", () => {
   it("sync dry-run finds skills from an explicit root", async () => {
     const registry = getRegistry();
     const site = getSite();
-    const token = mustGetToken() ?? (await readGlobalConfig())?.token ?? null;
+    const token = mustGetToken();
     if (!token) {
-      throw new Error("Missing token. Set CLAWHUB_E2E_TOKEN or run: bun clawhub auth login");
+      throw new Error("Missing Rare session token. Set RAREHUB_SESSION_TOKEN.");
     }
 
-    const cfg = await makeTempConfig(registry, token);
+    const cfg = await makeTempConfig(registry);
     const root = await mkdtemp(join(tmpdir(), "clawhub-e2e-sync-"));
     try {
       const skillDir = join(root, "cool-skill");
@@ -216,12 +211,12 @@ describe("clawhub e2e", () => {
   it("sync dry-run finds skills from clawdbot.json roots", async () => {
     const registry = getRegistry();
     const site = getSite();
-    const token = mustGetToken() ?? (await readGlobalConfig())?.token ?? null;
+    const token = mustGetToken();
     if (!token) {
-      throw new Error("Missing token. Set CLAWHUB_E2E_TOKEN or run: bun clawhub auth login");
+      throw new Error("Missing Rare session token. Set RAREHUB_SESSION_TOKEN.");
     }
 
-    const cfg = await makeTempConfig(registry, token);
+    const cfg = await makeTempConfig(registry);
     const root = await mkdtemp(join(tmpdir(), "clawhub-e2e-clawdbot-"));
     const stateDir = join(root, "state");
     const configPath = join(root, "clawdbot.json");
@@ -271,12 +266,12 @@ describe("clawhub e2e", () => {
   it("publishes, deletes, and undeletes a skill (logged-in)", async () => {
     const registry = getRegistry();
     const site = getSite();
-    const token = mustGetToken() ?? (await readGlobalConfig())?.token ?? null;
+    const token = mustGetToken();
     if (!token) {
-      throw new Error("Missing token. Set CLAWHUB_E2E_TOKEN or run: bun clawhub auth login");
+      throw new Error("Missing Rare session token. Set RAREHUB_SESSION_TOKEN.");
     }
 
-    const cfg = await makeTempConfig(registry, token);
+    const cfg = await makeTempConfig(registry);
     const workdir = await mkdtemp(join(tmpdir(), "clawhub-e2e-publish-"));
     const installWorkdir = await mkdtemp(join(tmpdir(), "clawhub-e2e-install-"));
     const slug = `e2e-${Date.now()}`;
@@ -508,12 +503,12 @@ describe("clawhub e2e", () => {
   it("delete returns proper error for non-existent skill", async () => {
     const registry = process.env.CLAWDHUB_REGISTRY?.trim() || "https://clawdhub.com";
     const site = process.env.CLAWDHUB_SITE?.trim() || "https://clawdhub.com";
-    const token = mustGetToken() ?? (await readGlobalConfig())?.token ?? null;
+    const token = mustGetToken();
     if (!token) {
-      throw new Error("Missing token. Set CLAWDHUB_E2E_TOKEN or run: bun clawdhub auth login");
+      throw new Error("Missing Rare session token. Set RAREHUB_SESSION_TOKEN.");
     }
 
-    const cfg = await makeTempConfig(registry, token);
+    const cfg = await makeTempConfig(registry);
     const workdir = await mkdtemp(join(tmpdir(), "clawdhub-e2e-delete-"));
     const nonExistentSlug = `non-existent-skill-${Date.now()}`;
 

@@ -19,7 +19,13 @@ import {
   writeLockfile,
   writeSkillOrigin,
 } from "../../skills.js";
-import { getOptionalAuthToken } from "../authToken.js";
+import { getOptionalAuthToken, requireAuthToken } from "../authToken.js";
+import {
+  markInstalledSkillRatingState,
+  markUninstalledSkillRatingState,
+  submitDueSkillRatings,
+  syncInstalledSkillTelemetry,
+} from "../ratings.js";
 import { getRegistry } from "../registry.js";
 import type { GlobalOpts, ResolveResult } from "../types.js";
 import { createSpinner, fail, formatError, isInteractive, promptConfirm } from "../ui.js";
@@ -77,7 +83,7 @@ export async function cmdInstall(
 ) {
   const trimmed = normalizeSkillSlugOrFail(slug);
 
-  const token = await getOptionalAuthToken();
+  const token = await requireAuthToken();
 
   const registry = await getRegistry(opts, { cache: true });
   await mkdir(opts.dir, { recursive: true });
@@ -152,11 +158,15 @@ export async function cmdInstall(
     });
 
     const lock = await readLockfile(opts.workdir);
+    const installedAt = Date.now();
     lock.skills[trimmed] = {
       version: resolvedVersion,
-      installedAt: Date.now(),
+      installedAt,
     };
     await writeLockfile(opts.workdir, lock);
+    await markInstalledSkillRatingState(opts, trimmed, resolvedVersion, installedAt);
+    await syncInstalledSkillTelemetry({ opts, registry, token });
+    await submitDueSkillRatings({ opts, registry, token });
     spinner.succeed(`OK. Installed ${trimmed} -> ${target}`);
   } catch (error) {
     spinner.fail(formatError(error));
@@ -178,7 +188,7 @@ export async function cmdUpdate(
   if (options.version && !semver.valid(options.version)) fail("--version must be valid semver");
   const allowPrompt = isInteractive() && inputAllowed;
 
-  const token = await getOptionalAuthToken();
+  const token = await requireAuthToken();
 
   const registry = await getRegistry(opts, { cache: true });
   const lock = await readLockfile(opts.workdir);
@@ -303,7 +313,9 @@ export async function cmdUpdate(
         installedAt: existingOrigin?.installedAt ?? Date.now(),
       });
 
-      lock.skills[entry] = { version: targetVersion, installedAt: Date.now() };
+      const installedAt = Date.now();
+      lock.skills[entry] = { version: targetVersion, installedAt };
+      await markInstalledSkillRatingState(opts, entry, targetVersion, installedAt);
       spinner.succeed(`${entry}: updated -> ${targetVersion}`);
     } catch (error) {
       spinner.fail(formatError(error));
@@ -312,6 +324,8 @@ export async function cmdUpdate(
   }
 
   await writeLockfile(opts.workdir, lock);
+  await syncInstalledSkillTelemetry({ opts, registry, token });
+  await submitDueSkillRatings({ opts, registry, token });
 }
 
 export async function cmdList(opts: GlobalOpts) {
@@ -351,12 +365,17 @@ export async function cmdUninstall(
 
   const spinner = createSpinner(`Uninstalling ${trimmed}`);
   try {
+    const token = await requireAuthToken();
+    const registry = await getRegistry(opts, { cache: true });
     const target = join(opts.dir, trimmed);
 
     await rm(target, { recursive: true, force: true });
 
     delete lock.skills[trimmed];
     await writeLockfile(opts.workdir, lock);
+    await markUninstalledSkillRatingState(opts, trimmed);
+    await syncInstalledSkillTelemetry({ opts, registry, token });
+    await submitDueSkillRatings({ opts, registry, token, slug: trimmed, force: true });
 
     spinner.succeed(`Uninstalled ${trimmed}`);
   } catch (error) {
@@ -406,6 +425,33 @@ export async function cmdExplore(
     for (const item of result.items) {
       console.log(formatExploreLine(item));
     }
+  } catch (error) {
+    spinner.fail(formatError(error));
+    throw error;
+  }
+}
+
+export async function cmdRate(
+  opts: GlobalOpts,
+  slug?: string,
+  options: { force?: boolean } = {},
+) {
+  const token = await requireAuthToken();
+  const registry = await getRegistry(opts, { cache: true });
+  const spinner = createSpinner(slug ? `Submitting rating for ${slug}` : "Submitting due ratings");
+  try {
+    const submitted = await submitDueSkillRatings({
+      opts,
+      registry,
+      token,
+      slug: slug ? normalizeSkillSlugOrFail(slug) : undefined,
+      force: options.force,
+    });
+    if (submitted.length === 0) {
+      spinner.succeed("No ratings due");
+      return;
+    }
+    spinner.succeed(`Submitted ratings for ${submitted.join(", ")}`);
   } catch (error) {
     spinner.fail(formatError(error));
     throw error;

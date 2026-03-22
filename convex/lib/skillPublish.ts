@@ -6,9 +6,9 @@ import type { ActionCtx, MutationCtx } from "../_generated/server";
 import { getSkillBadgeMap, isSkillHighlighted } from "./badges";
 import { generateChangelogForPublish } from "./changelog";
 import { generateEmbedding } from "./embeddings";
-import { requireGitHubAccountAge } from "./githubAccount";
 import { runStaticModerationScan } from "./moderationEngine";
 import type { PublicUser } from "./public";
+import { assertRareUploadAccess } from "./rareAccess";
 import {
   computeQualitySignals,
   evaluateQuality,
@@ -20,6 +20,7 @@ import {
   buildEmbeddingText,
   getFrontmatterMetadata,
   getFrontmatterValue,
+  hasLegacySkillMetadata,
   hashSkillFiles,
   isMacJunkPath,
   isTextFile,
@@ -68,7 +69,6 @@ export type PublishVersionArgs = {
 };
 
 export type PublishOptions = {
-  bypassGitHubAccountAge?: boolean;
   bypassNewSkillRateLimit?: boolean;
   bypassQualityGate?: boolean;
   skipBackup?: boolean;
@@ -92,9 +92,6 @@ export async function publishVersionForUser(
     throw new ConvexError("Version must be valid semver");
   }
 
-  if (!options.bypassGitHubAccountAge) {
-    await requireGitHubAccountAge(ctx, userId);
-  }
   const existingSkill = (await ctx.runQuery(internal.skills.getSkillBySlugInternal, {
     slug,
   })) as Doc<"skills"> | null;
@@ -131,10 +128,17 @@ export async function publishVersionForUser(
 
   const readmeText = await fetchText(ctx, readmeFile.storageId);
   const frontmatter = parseFrontmatter(readmeText);
-  const clawdis = parseClawdisMetadata(frontmatter);
   const owner = (await ctx.runQuery(internal.users.getByIdInternal, {
     userId,
   })) as Doc<"users"> | null;
+  assertRareUploadAccess(owner);
+  if (hasLegacySkillMetadata(frontmatter)) {
+    throw new ConvexError("Legacy metadata.* blocks are not accepted. Use metadata.rare.");
+  }
+  const rare = parseClawdisMetadata(frontmatter);
+  if (!rare) {
+    throw new ConvexError("SKILL.md must include a valid metadata.rare block.");
+  }
   const ownerCreatedAt = owner?.createdAt ?? owner?._creationTime ?? Date.now();
   const now = Date.now();
   const frontmatterMetadata = getFrontmatterMetadata(frontmatter);
@@ -284,7 +288,8 @@ export async function publishVersionForUser(
     parsed: {
       frontmatter,
       metadata,
-      clawdis,
+      rare,
+      clawdis: rare,
       license: PLATFORM_SKILL_LICENSE,
     },
     summary,

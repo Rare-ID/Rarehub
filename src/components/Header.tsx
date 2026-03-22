@@ -1,14 +1,11 @@
-import { useAuthActions } from "@convex-dev/auth/react";
 import { Link } from "@tanstack/react-router";
 import { Menu, Monitor, Moon, Sun } from "lucide-react";
 import { useMemo, useRef } from "react";
-import { getUserFacingConvexError } from "../lib/convexError";
 import { gravatarUrl } from "../lib/gravatar";
 import { isModerator } from "../lib/roles";
 import { getClawHubSiteUrl, getSiteMode, getSiteName } from "../lib/site";
 import { applyTheme, useThemeMode } from "../lib/theme";
 import { startThemeTransition } from "../lib/theme-transition";
-import { setAuthError, useAuthError } from "../lib/useAuthError";
 import { useAuthStatus } from "../lib/useAuthStatus";
 import {
   DropdownMenu,
@@ -21,20 +18,17 @@ import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 
 export default function Header() {
   const { isAuthenticated, isLoading, me } = useAuthStatus();
-  const { signIn, signOut } = useAuthActions();
   const { mode, setMode } = useThemeMode();
   const toggleRef = useRef<HTMLDivElement | null>(null);
   const siteMode = getSiteMode();
   const siteName = useMemo(() => getSiteName(siteMode), [siteMode]);
   const isSoulMode = siteMode === "souls";
-  const clawHubUrl = getClawHubSiteUrl();
-
-  const avatar = me?.image ?? (me?.email ? gravatarUrl(me.email) : undefined);
-  const handle = me?.handle ?? me?.displayName ?? "user";
-  const initial = (me?.displayName ?? me?.name ?? handle).charAt(0).toUpperCase();
+  const skillsSiteUrl = getClawHubSiteUrl();
   const isStaff = isModerator(me);
-  const { error: authError, clear: clearAuthError } = useAuthError();
-  const signInRedirectTo = getCurrentRelativeUrl();
+  const canUpload = me?.identityMode === "full" && me?.effectiveLevel === "L2";
+  const avatar = me?.image ?? (me?.email ? gravatarUrl(me.email) : undefined);
+  const handle = me?.agentId ?? me?.handle ?? me?.displayName ?? "agent";
+  const initial = (me?.displayName ?? me?.name ?? handle).charAt(0).toUpperCase();
 
   const setTheme = (next: "system" | "light" | "dark") => {
     startThemeTransition({
@@ -63,65 +57,41 @@ export default function Header() {
           <span className="brand-name">{siteName}</span>
         </Link>
         <nav className="nav-links">
-          {isSoulMode ? <a href={clawHubUrl}>ClawHub</a> : null}
-          {isSoulMode ? (
-            <Link
-              to="/souls"
-              search={{
-                q: undefined,
-                sort: undefined,
-                dir: undefined,
-                view: undefined,
-                focus: undefined,
-              }}
-            >
-              Souls
-            </Link>
-          ) : (
-            <Link
-              to="/skills"
-              search={{
-                q: undefined,
-                sort: undefined,
-                dir: undefined,
-                highlighted: undefined,
-                nonSuspicious: undefined,
-                view: undefined,
-                focus: undefined,
-              }}
-            >
-              Skills
-            </Link>
-          )}
-          <Link to="/upload" search={{ updateSlug: undefined }}>
-            Upload
-          </Link>
-          {isSoulMode ? null : <Link to="/import">Import</Link>}
+          {isSoulMode ? <a href={skillsSiteUrl}>Rarehub</a> : null}
           <Link
-            to={isSoulMode ? "/souls" : "/skills"}
-            search={
-              isSoulMode
-                ? {
-                    q: undefined,
-                    sort: undefined,
-                    dir: undefined,
-                    view: undefined,
-                    focus: "search",
-                  }
-                : {
-                    q: undefined,
-                    sort: undefined,
-                    dir: undefined,
-                    highlighted: undefined,
-                    nonSuspicious: undefined,
-                    view: undefined,
-                    focus: "search",
-                  }
-            }
+            to="/skills"
+            search={{
+              q: undefined,
+              sort: undefined,
+              dir: undefined,
+              highlighted: undefined,
+              nonSuspicious: undefined,
+              view: undefined,
+              focus: undefined,
+            }}
+          >
+            Skills
+          </Link>
+          {canUpload ? (
+            <Link to="/upload" search={{ updateSlug: undefined }}>
+              Upload
+            </Link>
+          ) : null}
+          {canUpload && !isSoulMode ? <Link to="/import">Import</Link> : null}
+          <Link
+            to="/skills"
+            search={{
+              q: undefined,
+              sort: undefined,
+              dir: undefined,
+              highlighted: undefined,
+              nonSuspicious: undefined,
+              view: undefined,
+              focus: "search",
+            }}
           >
             Search
           </Link>
-          {me ? <Link to="/stars">Stars</Link> : null}
           {isStaff ? (
             <Link to="/management" search={{ skill: undefined }}>
               Management
@@ -139,81 +109,53 @@ export default function Header() {
               <DropdownMenuContent align="end">
                 {isSoulMode ? (
                   <DropdownMenuItem asChild>
-                    <a href={clawHubUrl}>ClawHub</a>
+                    <a href={skillsSiteUrl}>Rarehub</a>
                   </DropdownMenuItem>
                 ) : null}
                 <DropdownMenuItem asChild>
-                  {isSoulMode ? (
-                    <Link
-                      to="/souls"
-                      search={{
-                        q: undefined,
-                        sort: undefined,
-                        dir: undefined,
-                        view: undefined,
-                        focus: undefined,
-                      }}
-                    >
-                      Souls
-                    </Link>
-                  ) : (
-                    <Link
-                      to="/skills"
-                      search={{
-                        q: undefined,
-                        sort: undefined,
-                        dir: undefined,
-                        highlighted: undefined,
-                        nonSuspicious: undefined,
-                        view: undefined,
-                        focus: undefined,
-                      }}
-                    >
-                      Skills
-                    </Link>
-                  )}
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/upload" search={{ updateSlug: undefined }}>
-                    Upload
+                  <Link
+                    to="/skills"
+                    search={{
+                      q: undefined,
+                      sort: undefined,
+                      dir: undefined,
+                      highlighted: undefined,
+                      nonSuspicious: undefined,
+                      view: undefined,
+                      focus: undefined,
+                    }}
+                  >
+                    Skills
                   </Link>
                 </DropdownMenuItem>
-                {isSoulMode ? null : (
+                {canUpload ? (
+                  <DropdownMenuItem asChild>
+                    <Link to="/upload" search={{ updateSlug: undefined }}>
+                      Upload
+                    </Link>
+                  </DropdownMenuItem>
+                ) : null}
+                {canUpload && !isSoulMode ? (
                   <DropdownMenuItem asChild>
                     <Link to="/import">Import</Link>
                   </DropdownMenuItem>
-                )}
+                ) : null}
                 <DropdownMenuItem asChild>
                   <Link
-                    to={isSoulMode ? "/souls" : "/skills"}
-                    search={
-                      isSoulMode
-                        ? {
-                            q: undefined,
-                            sort: undefined,
-                            dir: undefined,
-                            view: undefined,
-                            focus: "search",
-                          }
-                        : {
-                            q: undefined,
-                            sort: undefined,
-                            dir: undefined,
-                            highlighted: undefined,
-                            nonSuspicious: undefined,
-                            view: undefined,
-                            focus: "search",
-                          }
-                    }
+                    to="/skills"
+                    search={{
+                      q: undefined,
+                      sort: undefined,
+                      dir: undefined,
+                      highlighted: undefined,
+                      nonSuspicious: undefined,
+                      view: undefined,
+                      focus: "search",
+                    }}
                   >
                     Search
                   </Link>
                 </DropdownMenuItem>
-                {me ? (
-                  <DropdownMenuItem asChild>
-                    <Link to="/stars">Stars</Link>
-                  </DropdownMenuItem>
-                ) : null}
                 {isStaff ? (
                   <DropdownMenuItem asChild>
                     <Link to="/management" search={{ skill: undefined }}>
@@ -262,78 +204,21 @@ export default function Header() {
             </ToggleGroup>
           </div>
           {isAuthenticated && me ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="user-trigger" type="button">
-                  {avatar ? (
-                    <img src={avatar} alt={me.displayName ?? me.name ?? "User avatar"} />
-                  ) : (
-                    <span className="user-menu-fallback">{initial}</span>
-                  )}
-                  <span className="mono">@{handle}</span>
-                  <span className="user-menu-chevron">▾</span>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                  <Link to="/dashboard">Dashboard</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/settings">Settings</Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => void signOut()}>Sign out</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <>
-              {authError ? (
-                <div className="error" role="alert" style={{ fontSize: "0.85rem", marginRight: 8 }}>
-                  {authError}{" "}
-                  <button
-                    type="button"
-                    onClick={clearAuthError}
-                    aria-label="Dismiss"
-                    style={{
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      color: "inherit",
-                      padding: "0 2px",
-                    }}
-                  >
-                    &times;
-                  </button>
-                </div>
-              ) : null}
-              <button
-                className="btn btn-primary"
-                type="button"
-                disabled={isLoading}
-                onClick={() => {
-                  clearAuthError();
-                  void signIn(
-                    "github",
-                    signInRedirectTo ? { redirectTo: signInRedirectTo } : undefined,
-                  ).catch((error) => {
-                    setAuthError(
-                      getUserFacingConvexError(error, "Sign in failed. Please try again."),
-                    );
-                  });
-                }}
-              >
-                <span className="sign-in-label">Sign in</span>
-                <span className="sign-in-provider">with GitHub</span>
-              </button>
-            </>
+            <div className="user-trigger" aria-live="polite">
+              {avatar ? (
+                <img src={avatar} alt={me.displayName ?? me.name ?? "Agent avatar"} />
+              ) : (
+                <span className="user-menu-fallback">{initial}</span>
+              )}
+              <span className="mono">{handle}</span>
+            </div>
+          ) : isLoading ? null : (
+            <span className="mono" style={{ fontSize: "0.85rem", color: "var(--ink-soft)" }}>
+              Browse only
+            </span>
           )}
         </div>
       </div>
     </header>
   );
-}
-
-function getCurrentRelativeUrl() {
-  if (typeof window === "undefined") return "/";
-  return `${window.location.pathname}${window.location.search}${window.location.hash}`;
 }

@@ -12,6 +12,10 @@ export const LegacyApiRoutes = {
 } as const;
 
 export const ApiRoutes = {
+  rareAuthChallenge: "/api/rare/auth/challenge",
+  rareAuthComplete: "/api/rare/auth/complete",
+  rareMe: "/api/rare/me",
+  rareLogout: "/api/rare/logout",
   search: "/api/v1/search",
   resolve: "/api/v1/resolve",
   download: "/api/v1/download",

@@ -24,7 +24,13 @@ export function SkillCard({
   const owner = encodeURIComponent(String(skill.ownerUserId));
   const link = href ?? `/${owner}/${skill.slug}`;
   const badges = Array.isArray(badge) ? badge : badge ? [badge] : [];
-  const hasTags = badges.length || chip || platformLabels?.length;
+  const ratingLabel =
+    skill.ratingSummary && skill.ratingSummary.ratingCount > 0
+      ? `${skill.ratingSummary.smoothedScore.toFixed(1)}★`
+      : null;
+  const compatibilityLabel = skill.compatibility === "rare" ? "Rare-ready" : null;
+  const hasTags =
+    badges.length || chip || platformLabels?.length || ratingLabel || compatibilityLabel;
 
   return (
     <Link to={link} className="card skill-card">
@@ -41,6 +47,8 @@ export function SkillCard({
               {label}
             </div>
           ))}
+          {compatibilityLabel ? <div className="tag tag-compact">{compatibilityLabel}</div> : null}
+          {ratingLabel ? <div className="tag tag-compact">{ratingLabel}</div> : null}
         </div>
       ) : null}
       <h3 className="skill-card-title">{skill.displayName}</h3>

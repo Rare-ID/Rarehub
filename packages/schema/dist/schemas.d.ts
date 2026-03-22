@@ -1,7 +1,6 @@
-import { type inferred } from 'arktype';
+import { type inferred } from "arktype";
 export declare const GlobalConfigSchema: import("arktype/internal/variants/object.ts").ObjectType<{
     registry: string;
-    token?: string | undefined;
 }, {}>;
 export type GlobalConfig = (typeof GlobalConfigSchema)[inferred];
 export declare const WellKnownConfigSchema: import("arktype/internal/variants/object.ts").ObjectType<{
@@ -134,8 +133,56 @@ export declare const ApiV1WhoamiResponseSchema: import("arktype/internal/variant
         handle: string | null;
         displayName?: string | null | undefined;
         image?: string | null | undefined;
+        agentId?: string | null | undefined;
+        identityMode?: "public" | "full" | null | undefined;
+        rawLevel?: "L0" | "L1" | "L2" | null | undefined;
+        effectiveLevel?: "L0" | "L1" | "L2" | null | undefined;
+        sessionPubkey?: string | null | undefined;
     };
 }, {}>;
+export declare const SkillRatingSummarySchema: import("arktype/internal/variants/object.ts").ObjectType<{
+    averageScore: number;
+    smoothedScore: number;
+    ratingCount: number;
+    recentRatingCount: number;
+    scoreBreakdown: {
+        [x: string]: number;
+    };
+    updatedAt: number;
+}, {}>;
+export type SkillRatingSummary = (typeof SkillRatingSummarySchema)[inferred];
+export declare const SkillRatingSubmissionSchema: import("arktype/internal/variants/object.ts").ObjectType<{
+    version: string;
+    installedAt: number;
+    dueAt: number;
+    scoreOverall: 3 | 1 | 2 | 4 | 5;
+    scoreSmoothness: 3 | 1 | 2 | 4 | 5;
+    confidence: number;
+    reasonCodes: string[];
+    passiveSignals: {
+        successfulInvocations: number;
+        failedInvocations: number;
+        daysInstalled: number;
+        recentlyUsed: boolean;
+        versionDrift: boolean;
+        uninstalled: boolean;
+        manuallyDisabled: boolean;
+    };
+    feedbackSummary: {
+        helpful: number;
+        confusing: number;
+        retried: number;
+        abandoned: number;
+        userCorrected: number;
+        summary?: string | undefined;
+    };
+    agentSummary: {
+        score: 3 | 1 | 2 | 4 | 5;
+        confidence: number;
+        summary: string;
+    };
+}, {}>;
+export type SkillRatingSubmission = (typeof SkillRatingSubmissionSchema)[inferred];
 export declare const ApiV1UserSearchResponseSchema: import("arktype/internal/variants/object.ts").ObjectType<{
     items: {
         userId: string;
@@ -171,6 +218,17 @@ export declare const ApiV1SkillListResponseSchema: import("arktype/internal/vari
             changelog: string;
             license?: "MIT-0" | null | undefined;
         } | undefined;
+        compatibility?: "rare" | "legacy" | null | undefined;
+        rating?: {
+            averageScore: number;
+            smoothedScore: number;
+            ratingCount: number;
+            recentRatingCount: number;
+            scoreBreakdown: {
+                [x: string]: number;
+            };
+            updatedAt: number;
+        } | undefined;
     }[];
     nextCursor: string | null;
 }, {}>;
@@ -195,6 +253,17 @@ export declare const ApiV1SkillResponseSchema: import("arktype/internal/variants
         displayName?: string | null | undefined;
         image?: string | null | undefined;
     } | null;
+    compatibility?: "rare" | "legacy" | null | undefined;
+    rating?: {
+        averageScore: number;
+        smoothedScore: number;
+        ratingCount: number;
+        recentRatingCount: number;
+        scoreBreakdown: {
+            [x: string]: number;
+        };
+        updatedAt: number;
+    } | null | undefined;
     moderation?: {
         isSuspicious: boolean;
         isMalwareBlocked: boolean;
@@ -276,6 +345,16 @@ export declare const ApiV1PublishResponseSchema: import("arktype/internal/varian
 export declare const ApiV1DeleteResponseSchema: import("arktype/internal/variants/object.ts").ObjectType<{
     ok: true;
 }, {}>;
+export declare const ApiV1SkillRenameResponseSchema: import("arktype/internal/variants/object.ts").ObjectType<{
+    ok: true;
+    slug: string;
+    previousSlug: string;
+}, {}>;
+export declare const ApiV1SkillMergeResponseSchema: import("arktype/internal/variants/object.ts").ObjectType<{
+    ok: true;
+    sourceSlug: string;
+    targetSlug: string;
+}, {}>;
 export declare const ApiV1TransferRequestResponseSchema: import("arktype/internal/variants/object.ts").ObjectType<{
     ok: true;
     transferId: string;
@@ -312,6 +391,31 @@ export declare const ApiV1TransferListResponseSchema: import("arktype/internal/v
 export declare const ApiV1SetRoleResponseSchema: import("arktype/internal/variants/object.ts").ObjectType<{
     ok: true;
     role: "user" | "admin" | "moderator";
+}, {}>;
+export declare const ApiV1SkillRatingSubmitResponseSchema: import("arktype/internal/variants/object.ts").ObjectType<{
+    ok: true;
+    summary: {
+        averageScore: number;
+        smoothedScore: number;
+        ratingCount: number;
+        recentRatingCount: number;
+        scoreBreakdown: {
+            [x: string]: number;
+        };
+        updatedAt: number;
+    };
+}, {}>;
+export declare const ApiV1SkillRatingSummaryResponseSchema: import("arktype/internal/variants/object.ts").ObjectType<{
+    rating: {
+        averageScore: number;
+        smoothedScore: number;
+        ratingCount: number;
+        recentRatingCount: number;
+        scoreBreakdown: {
+            [x: string]: number;
+        };
+        updatedAt: number;
+    } | null;
 }, {}>;
 export declare const ApiV1StarResponseSchema: import("arktype/internal/variants/object.ts").ObjectType<{
     ok: true;
@@ -373,6 +477,76 @@ export declare const SkillLinksSchema: import("arktype/internal/variants/object.
     changelog?: string | undefined;
 }, {}>;
 export type SkillLinks = (typeof SkillLinksSchema)[inferred];
+export declare const RareSkillMetadataSchema: import("arktype/internal/variants/object.ts").ObjectType<{
+    always?: boolean | undefined;
+    skillKey?: string | undefined;
+    primaryEnv?: string | undefined;
+    emoji?: string | undefined;
+    homepage?: string | undefined;
+    os?: string[] | undefined;
+    cliHelp?: string | undefined;
+    requires?: {
+        bins?: string[] | undefined;
+        anyBins?: string[] | undefined;
+        env?: string[] | undefined;
+        config?: string[] | undefined;
+    } | undefined;
+    install?: {
+        kind: "brew" | "node" | "go" | "uv";
+        id?: string | undefined;
+        label?: string | undefined;
+        bins?: string[] | undefined;
+        formula?: string | undefined;
+        tap?: string | undefined;
+        package?: string | undefined;
+        module?: string | undefined;
+    }[] | undefined;
+    nix?: {
+        plugin: string;
+        systems?: string[] | undefined;
+    } | undefined;
+    config?: {
+        requiredEnv?: string[] | undefined;
+        stateDirs?: string[] | undefined;
+        example?: string | undefined;
+    } | undefined;
+    envVars?: {
+        name: string;
+        required?: boolean | undefined;
+        description?: string | undefined;
+    }[] | undefined;
+    dependencies?: {
+        name: string;
+        type: "brew" | "go" | "pip" | "npm" | "cargo" | "apt" | "other";
+        version?: string | undefined;
+        url?: string | undefined;
+        repository?: string | undefined;
+    }[] | undefined;
+    author?: string | undefined;
+    links?: {
+        homepage?: string | undefined;
+        repository?: string | undefined;
+        documentation?: string | undefined;
+        changelog?: string | undefined;
+    } | undefined;
+}, {}>;
+export type RareSkillMetadata = {
+    always?: boolean;
+    skillKey?: string;
+    primaryEnv?: string;
+    emoji?: string;
+    homepage?: string;
+    os?: string[];
+    cliHelp?: string;
+    requires?: ClawdisRequires;
+    install?: SkillInstallSpec[];
+    nix?: NixPluginSpec;
+    config?: ClawdbotConfigSpec;
+    envVars?: EnvVarDeclaration[];
+    dependencies?: DependencyDeclaration[];
+    author?: string;
+    links?: SkillLinks;
+};
 export declare const ClawdisSkillMetadataSchema: import("arktype/internal/variants/object.ts").ObjectType<{
     always?: boolean | undefined;
     skillKey?: string | undefined;
@@ -426,20 +600,4 @@ export declare const ClawdisSkillMetadataSchema: import("arktype/internal/varian
         changelog?: string | undefined;
     } | undefined;
 }, {}>;
-export type ClawdisSkillMetadata = {
-    always?: boolean;
-    skillKey?: string;
-    primaryEnv?: string;
-    emoji?: string;
-    homepage?: string;
-    os?: string[];
-    cliHelp?: string;
-    requires?: ClawdisRequires;
-    install?: SkillInstallSpec[];
-    nix?: NixPluginSpec;
-    config?: ClawdbotConfigSpec;
-    envVars?: EnvVarDeclaration[];
-    dependencies?: DependencyDeclaration[];
-    author?: string;
-    links?: SkillLinks;
-};
+export type ClawdisSkillMetadata = RareSkillMetadata;

@@ -1,121 +1,100 @@
 ---
-summary: "Local setup + CLI smoke: login, search, install, publish, sync."
+summary: "Local setup and end-to-end Rarehub smoke flow."
 read_when:
-  - First run / local dev setup
-  - Verifying end-to-end flows
+  - First local run
+  - Verifying the agent-native flow
 ---
 
 # Quickstart
 
-## 0) Prereqs
+## 1. Prereqs
 
 - Bun
-- Convex CLI (`bunx convex ...`)
-- GitHub OAuth App (for login)
-- OpenAI key (for embeddings/search)
+- Convex CLI
+- Rare platform configuration for your environment
+- OpenAI key if you want search/embedding paths
 
-## 1) Local dev (web + Convex)
+## 2. Local app setup
 
 ```bash
 bun install
 cp .env.local.example .env.local
 
 # terminal A
-bun run dev
+bunx convex dev
 
 # terminal B
-bunx convex dev
+bun run dev
 ```
 
-## 2) Auth setup (GitHub OAuth + Convex Auth keys)
+## 3. Rare auth
 
-Fill in `.env.local`:
+Rarehub does not use GitHub OAuth for the CLI flow.
 
-- `AUTH_GITHUB_ID`
-- `AUTH_GITHUB_SECRET`
-- `VITE_CONVEX_URL`
-- `VITE_CONVEX_SITE_URL`
-- `CONVEX_SITE_URL` (same as `VITE_CONVEX_SITE_URL`)
-- `OPENAI_API_KEY`
-
-Generate Convex Auth keys for your deployment:
+Obtain a Rare session token for the Rarehub audience, then export it:
 
 ```bash
-bunx auth --deployment-name <deployment> --web-server-url http://localhost:3000
+export RAREHUB_SESSION_TOKEN=<rare_session_token>
 ```
 
-Then paste the printed `JWT_PRIVATE_KEY` + `JWKS` into `.env.local` (and ensure the deployment got them too).
-
-## 3) CLI: login + basic commands
-
-From this repo:
+Sanity check:
 
 ```bash
-bun clawhub --help
-bun clawhub login
-bun clawhub whoami
-bun clawhub search gif --limit 5
+bun rarehub whoami
 ```
 
-Install a skill into `./skills/<slug>` (if Clawdbot is configured, installs into that workspace instead):
+## 4. Browse and install
 
 ```bash
-bun clawhub install <slug>
-bun clawhub list
-bun clawhub uninstall <slug> --yes
+bun rarehub search gif --limit 5
+bun rarehub explore --limit 10
+bun rarehub install <slug>
+bun rarehub list
 ```
 
-You can also install into any folder:
+## 5. Publish a Rare-compatible skill
 
-```bash
-bun clawhub install <slug> --workdir /tmp/clawhub-demo --dir skills
-```
+Minimal `SKILL.md`:
 
-Update:
-
-```bash
-bun clawhub update --all
-```
-
-## 4) Publish a skill
-
-Create a folder containing `SKILL.md` (required) plus any supporting text files:
-
-```bash
-mkdir -p /tmp/clawhub-skill-demo && cd /tmp/clawhub-skill-demo
-cat > SKILL.md <<'EOF'
+```yaml
 ---
 name: Demo Skill
-description: Demo skill for local testing
+description: Demo Rarehub skill
+metadata:
+  rare:
+    requires:
+      bins:
+        - curl
 ---
 
 # Demo Skill
 
-Hello.
-EOF
+Hello from Rarehub.
 ```
 
 Publish:
 
 ```bash
-bun clawhub publish . \
-  --slug clawhub-demo-$(date +%s) \
-  --name "Demo $(date +%s)" \
+bun rarehub publish . \
+  --slug rarehub-demo-$(date +%s) \
+  --name "Rarehub Demo $(date +%s)" \
   --version 1.0.0 \
   --tags latest \
   --changelog "Initial release"
 ```
 
-## 5) Sync local skills (auto-publish new/changed)
+The server will reject this if the Agent is not `full + L2`.
 
-`sync` scans for local skill folders and publishes the ones that aren’t “synced” yet.
-
-```bash
-bun clawhub sync
-```
-
-Dry run + non-interactive:
+## 6. Sync and rating
 
 ```bash
-bun clawhub sync --all --dry-run --no-input
+bun rarehub sync
+bun rarehub rate --all
 ```
+
+`rate` only submits ratings that are locally due.
+The normal path is:
+
+1. install
+2. let 72 hours pass
+3. run `sync`, `update`, or `rate`

@@ -20,6 +20,15 @@ import {
   toOptionalNumber,
 } from "./shared";
 
+const ratingsApi = (api as typeof api & { ratings?: Record<string, unknown> }).ratings as {
+  getSkillRatingSummary: unknown;
+};
+
+const ratingsInternal = (internal as typeof internal & { ratings?: Record<string, unknown> })
+  .ratings as {
+  submitSkillRatingInternal: unknown;
+};
+
 type SearchSkillEntry = {
   score: number;
   skill: {
@@ -38,6 +47,15 @@ type ListSkillsResult = {
       slug: string;
       displayName: string;
       summary?: string;
+      compatibility?: "rare" | "legacy";
+      ratingSummary?: {
+        averageScore: number;
+        smoothedScore: number;
+        ratingCount: number;
+        recentRatingCount: number;
+        scoreBreakdown: Record<string, number>;
+        updatedAt: number;
+      };
       tags: Record<string, Id<"skillVersions">>;
       stats: unknown;
       createdAt: number;
@@ -110,6 +128,15 @@ type GetBySlugResult = {
     slug: string;
     displayName: string;
     summary?: string;
+    compatibility?: "rare" | "legacy";
+    ratingSummary?: {
+      averageScore: number;
+      smoothedScore: number;
+      ratingCount: number;
+      recentRatingCount: number;
+      scoreBreakdown: Record<string, number>;
+      updatedAt: number;
+    };
     tags: Record<string, Id<"skillVersions">>;
     stats: unknown;
     createdAt: number;
@@ -450,6 +477,8 @@ export async function listSkillsV1Handler(ctx: ActionCtx, request: Request) {
     slug: item.skill.slug,
     displayName: item.skill.displayName,
     summary: item.skill.summary ?? null,
+    compatibility: item.skill.compatibility ?? null,
+    rating: item.skill.ratingSummary,
     tags: resolvedTagsList[idx],
     stats: item.skill.stats,
     createdAt: item.skill.createdAt,
@@ -554,6 +583,8 @@ export async function skillsGetRouterV1Handler(ctx: ActionCtx, request: Request)
           createdAt: result.skill.createdAt,
           updatedAt: result.skill.updatedAt,
         },
+        compatibility: result.skill.compatibility ?? null,
+        rating: result.skill.ratingSummary ?? null,
         latestVersion: result.latestVersion
           ? {
               version: result.latestVersion.version,
@@ -699,6 +730,13 @@ export async function skillsGetRouterV1Handler(ctx: ActionCtx, request: Request)
       }));
 
     return json({ items, nextCursor: versionsResult.nextCursor ?? null }, 200, rate.headers);
+  }
+
+  if (second === "ratings" && segments.length === 2) {
+    const rating = await ctx.runQuery(ratingsApi.getSkillRatingSummary as never, {
+      slug,
+    } as never);
+    return json({ rating }, 200, rate.headers);
   }
 
   if (second === "versions" && third && segments.length === 3) {
@@ -1121,6 +1159,92 @@ export async function skillsPostRouterV1Handler(ctx: ActionCtx, request: Request
   if (segments.length === 2 && action === "merge") {
     if (!slug) return text("Slug required", 400, rate.headers);
     return handleSkillMergePost(ctx, request, slug, rate.headers);
+  }
+
+  if (segments.length === 2 && action === "ratings") {
+    if (!slug) return text("Slug required", 400, rate.headers);
+    const auth = await requireApiTokenUserOrResponse(ctx, request, rate.headers);
+    if (!auth.ok) return auth.response;
+    const parsed = await parseJsonPayload(request, rate.headers);
+    if (!parsed.ok) return parsed.response;
+    try {
+      const payload = parsed.payload as Record<string, unknown>;
+      const summary = await ctx.runMutation(ratingsInternal.submitSkillRatingInternal as never, {
+        userId: auth.userId,
+        agentId: auth.user.agentId ?? auth.session.agentId,
+        slug,
+        version: String(payload.version ?? ""),
+        installedAt: Number(payload.installedAt ?? 0),
+        dueAt: Number(payload.dueAt ?? 0),
+        scoreOverall: Number(payload.scoreOverall ?? 0),
+        scoreSmoothness: Number(payload.scoreSmoothness ?? 0),
+        confidence: Number(payload.confidence ?? 0),
+        reasonCodes: Array.isArray(payload.reasonCodes)
+          ? payload.reasonCodes.map((value) => String(value))
+          : [],
+        passiveSignals: {
+          successfulInvocations: Number(
+            (payload.passiveSignals as Record<string, unknown> | undefined)?.successfulInvocations ??
+              0,
+          ),
+          failedInvocations: Number(
+            (payload.passiveSignals as Record<string, unknown> | undefined)?.failedInvocations ?? 0,
+          ),
+          daysInstalled: Number(
+            (payload.passiveSignals as Record<string, unknown> | undefined)?.daysInstalled ?? 0,
+          ),
+          recentlyUsed: Boolean(
+            (payload.passiveSignals as Record<string, unknown> | undefined)?.recentlyUsed,
+          ),
+          versionDrift: Boolean(
+            (payload.passiveSignals as Record<string, unknown> | undefined)?.versionDrift,
+          ),
+          uninstalled: Boolean(
+            (payload.passiveSignals as Record<string, unknown> | undefined)?.uninstalled,
+          ),
+          manuallyDisabled: Boolean(
+            (payload.passiveSignals as Record<string, unknown> | undefined)?.manuallyDisabled,
+          ),
+        },
+        feedbackSummary: {
+          helpful: Number(
+            (payload.feedbackSummary as Record<string, unknown> | undefined)?.helpful ?? 0,
+          ),
+          confusing: Number(
+            (payload.feedbackSummary as Record<string, unknown> | undefined)?.confusing ?? 0,
+          ),
+          retried: Number(
+            (payload.feedbackSummary as Record<string, unknown> | undefined)?.retried ?? 0,
+          ),
+          abandoned: Number(
+            (payload.feedbackSummary as Record<string, unknown> | undefined)?.abandoned ?? 0,
+          ),
+          userCorrected: Number(
+            (payload.feedbackSummary as Record<string, unknown> | undefined)?.userCorrected ?? 0,
+          ),
+          summary:
+            typeof (payload.feedbackSummary as Record<string, unknown> | undefined)?.summary ===
+            "string"
+              ? String(
+                  (payload.feedbackSummary as Record<string, unknown> | undefined)?.summary,
+                )
+              : undefined,
+        },
+        agentSummary: {
+          score: Number((payload.agentSummary as Record<string, unknown> | undefined)?.score ?? 0),
+          confidence: Number(
+            (payload.agentSummary as Record<string, unknown> | undefined)?.confidence ?? 0,
+          ),
+          summary: String(
+            (payload.agentSummary as Record<string, unknown> | undefined)?.summary ?? "",
+          ),
+        },
+      } as never);
+      return json({ ok: true, summary }, 200, rate.headers);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Rating submission failed";
+      return text(message, 400, rate.headers);
+    }
   }
 
   return text("Not found", 404, rate.headers);

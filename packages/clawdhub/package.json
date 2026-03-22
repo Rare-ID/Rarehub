@@ -1,9 +1,10 @@
 {
-  "name": "clawhub",
+  "name": "rarehub",
   "version": "0.8.0",
-  "description": "ClawHub CLI \\u2014 install, update, search, and publish agent skills.",
+  "description": "Rarehub CLI — install, update, rate, search, and publish Rare-native agent skills.",
   "license": "MIT",
   "bin": {
+    "rarehub": "bin/clawdhub.js",
     "clawdhub": "bin/clawdhub.js",
     "clawhub": "bin/clawdhub.js"
   },

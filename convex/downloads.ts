@@ -1,9 +1,10 @@
 import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
 import { httpAction, internalMutation } from "./functions";
-import { getOptionalApiTokenUserId } from "./lib/apiTokenAuth";
+import { requireApiTokenUser } from "./lib/apiTokenAuth";
 import { corsHeaders, mergeHeaders } from "./lib/httpHeaders";
 import { applyRateLimit, getClientIp } from "./lib/httpRateLimit";
+import { assertRareInstallAccess } from "./lib/rareAccess";
 import { buildDeterministicZip } from "./lib/skillZip";
 import { hashToken } from "./lib/tokens";
 import { insertStatEvent } from "./skillStatEvents";
@@ -31,6 +32,18 @@ export async function downloadZipHandler(
 
   const rate = await applyRateLimit(ctx, request, "download");
   if (!rate.ok) return rate.response;
+
+  let authUserId: string | null = null;
+  try {
+    const auth = await requireApiTokenUser(ctx, request);
+    assertRareInstallAccess(auth.user);
+    authUserId = String(auth.userId);
+  } catch {
+    return new Response("Rare session required", {
+      status: 401,
+      headers: mergeHeaders(rate.headers, corsHeaders()),
+    });
+  }
 
   const skillResult = await ctx.runQuery(api.skills.getBySlug, { slug });
   if (!skillResult?.skill) {
@@ -121,8 +134,7 @@ export async function downloadZipHandler(
   const zipBlob = new Blob([zipArray], { type: "application/zip" });
 
   try {
-    const userId = await getOptionalApiTokenUserId(ctx, request);
-    const identity = getDownloadIdentityValue(request, userId ? String(userId) : null);
+    const identity = getDownloadIdentityValue(request, authUserId);
     if (identity) {
       await ctx.runMutation(internal.downloads.recordDownloadInternal, {
         skillId: skill._id,

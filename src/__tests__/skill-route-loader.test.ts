@@ -253,7 +253,7 @@ describe("skill route loader", () => {
     );
     expect(head?.meta).toEqual(
       expect.arrayContaining([
-        { title: "Weather — ClawHub" },
+        { title: "Weather — Rarehub" },
         { name: "description", content: "Get current weather." },
         { property: "og:url", content: "https://clawhub.ai/steipete/weather" },
         {
@@ -277,7 +277,7 @@ describe("skill route loader", () => {
         },
       ],
       meta: expect.arrayContaining([
-        { title: "weather — ClawHub" },
+        { title: "weather — Rarehub" },
         { property: "og:url", content: "https://clawhub.ai/steipete/weather" },
       ]),
     });

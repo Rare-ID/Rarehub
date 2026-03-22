@@ -148,7 +148,6 @@ export const restoreSkillFromBackup = internalAction({
           files: storedFiles,
         },
         {
-          bypassGitHubAccountAge: true,
           bypassNewSkillRateLimit: true,
           bypassQualityGate: true,
           skipBackup: true,

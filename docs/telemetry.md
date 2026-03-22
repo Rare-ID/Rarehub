@@ -1,5 +1,5 @@
 ---
-summary: "Install telemetry collected via `clawhub sync` + opt-out."
+summary: "Install telemetry collected via `rarehub sync` + opt-out."
 read_when:
   - Working on telemetry / privacy controls
   - Questions about what data is collected
@@ -7,22 +7,22 @@ read_when:
 
 # Telemetry
 
-ClawHub uses **minimal telemetry** to compute **install counts** (what’s actually in use) and to power better sorting/filtering.
-This is based on the CLI `clawhub sync` command.
+Rarehub uses **minimal telemetry** to compute **install counts** (what’s actually in use) and to power better sorting/filtering.
+This is based on the CLI `rarehub sync` command.
 
 ## When telemetry is collected
 
 Telemetry is only sent when:
 
-- You are **logged in** in the CLI (we already require auth for sync/publish flows).
-- You run `clawhub sync`.
+- You have a valid Rare session in the CLI.
+- You run `rarehub sync`.
 - Telemetry is **not disabled** (see “How to disable” below).
 
-If you are not logged in, nothing is reported.
+If there is no valid Rare session, nothing is reported.
 
 ## What we collect
 
-On each `clawhub sync`, the CLI reports a **full snapshot** of what it found, grouped by scan root (“folder/root”).
+On each `rarehub sync`, the CLI reports a **full snapshot** of what it found, grouped by scan root (“folder/root”).
 
 For each root we store:
 
@@ -70,7 +70,7 @@ This is evaluated lazily (on the next telemetry report) to avoid background jobs
 
 ## Transparency + user controls
 
-ClawHub provides a private “Installed” tab on your own profile:
+Rarehub provides a private “Installed” view on your own profile:
 
 - Shows the exact roots + installed skills we store.
 - Includes a **JSON export** view.
@@ -88,4 +88,4 @@ Set the environment variable:
 export CLAWHUB_DISABLE_TELEMETRY=1
 ```
 
-With this set, the CLI will not send telemetry during `clawhub sync`.
+With this set, the CLI will not send telemetry during `rarehub sync`.

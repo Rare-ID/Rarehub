@@ -11,6 +11,10 @@ export declare const LegacyApiRoutes: {
     readonly cliSkillUndelete: "/api/cli/skill/undelete";
 };
 export declare const ApiRoutes: {
+    readonly rareAuthChallenge: "/api/rare/auth/challenge";
+    readonly rareAuthComplete: "/api/rare/auth/complete";
+    readonly rareMe: "/api/rare/me";
+    readonly rareLogout: "/api/rare/logout";
     readonly search: "/api/v1/search";
     readonly resolve: "/api/v1/resolve";
     readonly download: "/api/v1/download";

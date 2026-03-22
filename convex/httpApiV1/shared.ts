@@ -94,7 +94,12 @@ export async function requireApiTokenUserOrResponse(
 ) {
   try {
     const auth = await requireApiTokenUser(ctx, request);
-    return { ok: true as const, userId: auth.userId, user: auth.user as Doc<"users"> };
+    return {
+      ok: true as const,
+      userId: auth.userId,
+      user: auth.user as Doc<"users">,
+      session: auth.session,
+    };
   } catch {
     return { ok: false as const, response: text("Unauthorized", 401, headers) };
   }

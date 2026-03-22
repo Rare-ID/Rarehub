@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "ClawHub API",
+    "title": "Rarehub API",
     "version": "1.0.0",
-    "description": "Public REST API for skills. Rate limits: read 120/min per IP + 600/min per key; write 30/min per IP + 120/min per key."
+    "description": "Public REST API for Rare-compatible skills. Read endpoints are public; install, publish, import, and rating endpoints require a Rare session."
   },
   "servers": [{ "url": "https://clawhub.ai" }],
   "components": {
@@ -11,7 +11,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "API token"
+        "bearerFormat": "Rare session token"
       }
     },
     "schemas": {

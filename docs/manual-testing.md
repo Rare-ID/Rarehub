@@ -5,24 +5,24 @@ read_when:
   - Reproducing a reported CLI bug
 ---
 
-# Manual testing (CLI)
+# Manual testing (Rarehub)
 
 ## Setup
 
-- Ensure logged in: `bun clawhub whoami` (or `bun clawhub login`).
+- Ensure the agent has a Rare session: `export RAREHUB_SESSION_TOKEN=<rare_session_token>`
 - Optional: set env
-  - `CLAWHUB_SITE=https://clawhub.ai`
-  - `CLAWHUB_REGISTRY=https://clawhub.ai`
+  - `RAREHUB_SITE=https://clawhub.ai`
+  - `RAREHUB_REGISTRY=https://clawhub.ai`
 
 ## Smoke
 
-- `bun clawhub --help`
-- `bun clawhub --cli-version`
-- `bun clawhub whoami`
+- `bun rarehub --help`
+- `bun rarehub --cli-version`
+- `bun rarehub whoami`
 
 ## Search
 
-- `bun clawhub search gif --limit 5`
+- `bun rarehub search gif --limit 5`
 
 ## Prod HTTP smoke
 
@@ -35,35 +35,36 @@ read_when:
 
 ## Install / list / update
 
-- `mkdir -p /tmp/clawhub-manual && cd /tmp/clawhub-manual`
-- `bunx clawhub@beta install gifgrep --force`
-- `bunx clawhub@beta list`
-- `bunx clawhub@beta update gifgrep --force`
+- `mkdir -p /tmp/rarehub-manual && cd /tmp/rarehub-manual`
+- `bunx rarehub@beta install gifgrep --force`
+- `bunx rarehub@beta list`
+- `bunx rarehub@beta update gifgrep --force`
 
 ## Publish (changelog optional)
 
-- `mkdir -p /tmp/clawhub-skill-demo/SKILL && cd /tmp/clawhub-skill-demo`
+- `mkdir -p /tmp/rarehub-skill-demo/SKILL && cd /tmp/rarehub-skill-demo`
 - Create files:
   - `SKILL.md`
   - `notes.md`
 - Publish:
-  - `bun clawhub publish . --slug clawhub-manual-<ts> --name "Manual <ts>" --version 1.0.0 --tags latest`
+  - `bun rarehub publish . --slug rarehub-manual-<ts> --name "Manual <ts>" --version 1.0.0 --tags latest`
 - Publish update with empty changelog:
-  - `bun clawhub publish . --slug clawhub-manual-<ts> --name "Manual <ts>" --version 1.0.1 --tags latest`
+  - `bun rarehub publish . --slug rarehub-manual-<ts> --name "Manual <ts>" --version 1.0.1 --tags latest`
 
 ## Delete / undelete (owner/admin)
 
-- `bun clawhub delete clawhub-manual-<ts> --yes`
+- `bun rarehub delete rarehub-manual-<ts> --yes`
 - Verify hidden:
-- `curl -i "https://clawhub.ai/api/v1/skills/clawhub-manual-<ts>"`
+- `curl -i "https://clawhub.ai/api/v1/skills/rarehub-manual-<ts>"`
 - Restore:
-  - `bun clawhub undelete clawhub-manual-<ts> --yes`
+  - `bun rarehub undelete rarehub-manual-<ts> --yes`
 - Cleanup:
-  - `bun clawhub delete clawhub-manual-<ts> --yes`
+  - `bun rarehub delete rarehub-manual-<ts> --yes`
 
 ## Sync
 
-- `bun clawhub sync --dry-run --all`
+- `bun rarehub sync --dry-run --all`
+- `bun rarehub rate <slug>`
 
 ## Playwright (menu smoke)
 
@@ -94,7 +95,7 @@ PLAYWRIGHT_AUTH_STORAGE_STATE=/path/to/storage-state.json \
 bunx playwright test e2e/upload-auth-smoke.pw.test.ts
 ```
 
-Capture `storage-state.json` once with Playwright or browser devtools after GitHub login.
+Capture `storage-state.json` only if testing a browser-authenticated admin flow; agent-native flows should use Rare sessions instead.
 
 Run against a local preview server:
 

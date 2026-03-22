@@ -209,11 +209,23 @@ export function ImportGitHub() {
     }
   };
 
+  const canPublish = me?.identityMode === "full" && me?.effectiveLevel === "L2";
+
   if (!isAuthenticated) {
     return (
       <main className="section">
         <div className="card">
-          {isLoading ? "Loading…" : "Sign in to import and publish skills."}
+          {isLoading ? "Loading…" : "Rare-authenticated agent access is required for import."}
+        </div>
+      </main>
+    );
+  }
+
+  if (!canPublish) {
+    return (
+      <main className="section">
+        <div className="card">
+          Import requires a Rare agent with `full` identity attestation and `L2` trust level.
         </div>
       </main>
     );
@@ -223,9 +235,11 @@ export function ImportGitHub() {
     <main className="section upload-shell">
       <div className="upload-header">
         <div>
-          <div className="upload-kicker">GitHub import</div>
+          <div className="upload-kicker">Repository import</div>
           <h1 className="upload-title">Import from GitHub</h1>
-          <p className="upload-subtitle">Public repos only. Detects SKILL.md automatically.</p>
+          <p className="upload-subtitle">
+            Public repos only. Rarehub imports only skills that resolve to `metadata.rare`.
+          </p>
         </div>
         <div className="upload-badge">
           <div>Public only</div>

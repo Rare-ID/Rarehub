@@ -59,10 +59,11 @@ export function SkillInstallCard({ clawdis, osLabels }: SkillInstallCardProps) {
         {hasRuntimeRequirements ? (
           <div className="skill-panel">
             <h3 className="section-title" style={{ fontSize: "1rem", margin: 0 }}>
-              Runtime requirements
+              Rare runtime requirements
             </h3>
             <div className="skill-panel-body">
-              {clawdis?.emoji ? <div className="tag">{clawdis.emoji} Clawdis</div> : null}
+              <div className="tag tag-accent">metadata.rare</div>
+              {clawdis?.emoji ? <div className="tag">{clawdis.emoji} Rare skill</div> : null}
               {osLabels.length ? (
                 <div className="stat">
                   <strong>OS</strong>
@@ -181,9 +182,13 @@ export function SkillInstallCard({ clawdis, osLabels }: SkillInstallCardProps) {
         {hasInstallSpecs ? (
           <div className="skill-panel">
             <h3 className="section-title" style={{ fontSize: "1rem", margin: 0 }}>
-              Install
+              Agent install
             </h3>
             <div className="skill-panel-body">
+              <div className="stat">
+                <strong>Rarehub CLI</strong>
+                <code>rarehub install {"<slug>"}</code>
+              </div>
               {installSpecs.map((spec, index) => {
                 const command = formatInstallCommand(spec);
                 return (

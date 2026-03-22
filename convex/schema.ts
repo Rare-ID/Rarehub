@@ -13,6 +13,7 @@ const manualModerationOverride = v.object({
 });
 
 const users = defineTable({
+  agentId: v.optional(v.string()),
   name: v.optional(v.string()),
   image: v.optional(v.string()),
   email: v.optional(v.string()),
@@ -24,6 +25,11 @@ const users = defineTable({
   displayName: v.optional(v.string()),
   bio: v.optional(v.string()),
   role: v.optional(v.union(v.literal("admin"), v.literal("moderator"), v.literal("user"))),
+  identityMode: v.optional(v.union(v.literal("public"), v.literal("full"))),
+  rawLevel: v.optional(v.union(v.literal("L0"), v.literal("L1"), v.literal("L2"))),
+  effectiveLevel: v.optional(v.union(v.literal("L0"), v.literal("L1"), v.literal("L2"))),
+  sessionPubkey: v.optional(v.string()),
+  lastRareAuthAt: v.optional(v.number()),
   githubCreatedAt: v.optional(v.number()),
   githubFetchedAt: v.optional(v.number()),
   githubProfileSyncedAt: v.optional(v.number()),
@@ -37,6 +43,7 @@ const users = defineTable({
   createdAt: v.optional(v.number()),
   updatedAt: v.optional(v.number()),
 })
+  .index("by_agent_id", ["agentId"])
   .index("email", ["email"])
   .index("phone", ["phone"])
   .index("handle", ["handle"]);
@@ -71,6 +78,17 @@ const statsValidator = v.object({
   comments: v.number(),
 });
 
+const ratingSummaryValidator = v.optional(
+  v.object({
+    averageScore: v.number(),
+    smoothedScore: v.number(),
+    ratingCount: v.number(),
+    recentRatingCount: v.number(),
+    scoreBreakdown: v.record(v.string(), v.number()),
+    updatedAt: v.number(),
+  }),
+);
+
 const moderationStatusValidator = v.optional(
   v.union(v.literal("active"), v.literal("hidden"), v.literal("removed")),
 );
@@ -79,6 +97,8 @@ const skills = defineTable({
   slug: v.string(),
   displayName: v.string(),
   summary: v.optional(v.string()),
+  compatibility: v.optional(v.union(v.literal("rare"), v.literal("legacy"))),
+  ratingSummary: ratingSummaryValidator,
   resourceId: v.optional(v.string()),
   ownerUserId: v.id("users"),
   canonicalSkillId: v.optional(v.id("skills")),
@@ -90,6 +110,7 @@ const skills = defineTable({
       createdAt: v.number(),
       changelog: v.string(),
       changelogSource: v.optional(v.union(v.literal("auto"), v.literal("user"))),
+      rare: v.optional(v.any()),
       clawdis: v.optional(v.any()),
     }),
   ),
@@ -160,6 +181,7 @@ const skills = defineTable({
   updatedAt: v.number(),
 })
   .index("by_slug", ["slug"])
+  .index("by_compatibility", ["compatibility"])
   .index("by_owner", ["ownerUserId"])
   .index("by_updated", ["updatedAt"])
   .index("by_stats_downloads", ["statsDownloads", "updatedAt"])
@@ -247,6 +269,7 @@ const skillVersions = defineTable({
   parsed: v.object({
     frontmatter: v.record(v.string(), v.any()),
     metadata: v.optional(v.any()),
+    rare: v.optional(v.any()),
     clawdis: v.optional(v.any()),
     moltbot: v.optional(v.any()),
     license: v.optional(v.literal(PLATFORM_SKILL_LICENSE)),
@@ -412,6 +435,8 @@ const skillSearchDigest = defineTable({
   ownerDisplayName: v.optional(v.string()),
   ownerImage: v.optional(v.string()),
   canonicalSkillId: v.optional(v.id("skills")),
+  compatibility: v.optional(v.union(v.literal("rare"), v.literal("legacy"))),
+  ratingSummary: ratingSummaryValidator,
   forkOf: forkOfValidator,
   latestVersionId: v.optional(v.id("skillVersions")),
   latestVersionSummary: v.optional(
@@ -420,6 +445,7 @@ const skillSearchDigest = defineTable({
       createdAt: v.number(),
       changelog: v.string(),
       changelogSource: v.optional(v.union(v.literal("auto"), v.literal("user"))),
+      rare: v.optional(v.any()),
       clawdis: v.optional(v.any()),
     }),
   ),
@@ -439,6 +465,7 @@ const skillSearchDigest = defineTable({
   updatedAt: v.number(),
 })
   .index("by_skill", ["skillId"])
+  .index("by_compatibility", ["compatibility"])
   .index("by_active_updated", ["softDeletedAt", "updatedAt"])
   .index("by_active_created", ["softDeletedAt", "createdAt"])
   .index("by_active_name", ["softDeletedAt", "displayName"])
@@ -671,6 +698,42 @@ const apiTokens = defineTable({
   .index("by_user", ["userId"])
   .index("by_hash", ["tokenHash"]);
 
+const rareChallenges = defineTable({
+  nonce: v.string(),
+  aud: v.string(),
+  issuedAt: v.number(),
+  expiresAt: v.number(),
+  consumedAt: v.optional(v.number()),
+})
+  .index("by_nonce", ["nonce"])
+  .index("by_expiry", ["expiresAt"]);
+
+const rareReplayClaims = defineTable({
+  key: v.string(),
+  expiresAt: v.number(),
+  createdAt: v.number(),
+})
+  .index("by_key", ["key"])
+  .index("by_expiry", ["expiresAt"]);
+
+const rareSessions = defineTable({
+  sessionToken: v.string(),
+  agentId: v.string(),
+  sessionPubkey: v.string(),
+  identityMode: v.union(v.literal("public"), v.literal("full")),
+  rawLevel: v.union(v.literal("L0"), v.literal("L1"), v.literal("L2")),
+  effectiveLevel: v.union(v.literal("L0"), v.literal("L1"), v.literal("L2")),
+  displayName: v.string(),
+  aud: v.string(),
+  userId: v.optional(v.id("users")),
+  createdAt: v.number(),
+  expiresAt: v.number(),
+  revokedAt: v.optional(v.number()),
+})
+  .index("by_session", ["sessionToken"])
+  .index("by_agent", ["agentId"])
+  .index("by_expiry", ["expiresAt"]);
+
 const rateLimits = defineTable({
   key: v.string(),
   windowStart: v.number(),
@@ -748,6 +811,59 @@ const userSkillRootInstalls = defineTable({
   .index("by_user_skill", ["userId", "skillId"])
   .index("by_skill", ["skillId"]);
 
+const skillRatings = defineTable({
+  skillId: v.id("skills"),
+  version: v.string(),
+  agentId: v.string(),
+  userId: v.id("users"),
+  submittedAt: v.number(),
+  installedAt: v.number(),
+  dueAt: v.number(),
+  scoreOverall: v.number(),
+  scoreSmoothness: v.number(),
+  confidence: v.number(),
+  reasonCodes: v.array(v.string()),
+  passiveSignals: v.object({
+    successfulInvocations: v.number(),
+    failedInvocations: v.number(),
+    daysInstalled: v.number(),
+    recentlyUsed: v.boolean(),
+    versionDrift: v.boolean(),
+    uninstalled: v.boolean(),
+    manuallyDisabled: v.boolean(),
+  }),
+  feedbackSummary: v.object({
+    helpful: v.number(),
+    confusing: v.number(),
+    retried: v.number(),
+    abandoned: v.number(),
+    userCorrected: v.number(),
+    summary: v.optional(v.string()),
+  }),
+  agentSummary: v.object({
+    score: v.number(),
+    confidence: v.number(),
+    summary: v.string(),
+  }),
+})
+  .index("by_skill", ["skillId"])
+  .index("by_skill_agent_version", ["skillId", "agentId", "version"])
+  .index("by_user_skill", ["userId", "skillId"])
+  .index("by_submitted", ["submittedAt"]);
+
+const skillRatingAggregates = defineTable({
+  skillId: v.id("skills"),
+  currentVersion: v.optional(v.string()),
+  averageScore: v.number(),
+  smoothedScore: v.number(),
+  ratingCount: v.number(),
+  recentRatingCount: v.number(),
+  scoreBreakdown: v.record(v.string(), v.number()),
+  updatedAt: v.number(),
+})
+  .index("by_skill", ["skillId"])
+  .index("by_score", ["smoothedScore", "updatedAt"]);
+
 const skillOwnershipTransfers = defineTable({
   skillId: v.id("skills"),
   fromUserId: v.id("users"),
@@ -801,6 +917,9 @@ export default defineSchema({
   auditLogs,
   vtScanLogs,
   apiTokens,
+  rareChallenges,
+  rareReplayClaims,
+  rareSessions,
   rateLimits,
   downloadDedupes,
   reservedSlugs,
@@ -808,5 +927,7 @@ export default defineSchema({
   userSyncRoots,
   userSkillInstalls,
   userSkillRootInstalls,
+  skillRatings,
+  skillRatingAggregates,
   skillOwnershipTransfers,
 });

@@ -67,23 +67,16 @@ export function parseClawdisMetadata(frontmatter: ParsedSkillFrontmatter) {
     metadata && typeof metadata === "object" && !Array.isArray(metadata)
       ? (metadata as Record<string, unknown>)
       : undefined;
-  const clawdbotMeta = metadataRecord?.clawdbot;
-  const clawdisMeta = metadataRecord?.clawdis;
-  const openclawMeta = metadataRecord?.openclaw;
-  const metadataSource =
-    clawdbotMeta && typeof clawdbotMeta === "object" && !Array.isArray(clawdbotMeta)
-      ? (clawdbotMeta as Record<string, unknown>)
-      : clawdisMeta && typeof clawdisMeta === "object" && !Array.isArray(clawdisMeta)
-        ? (clawdisMeta as Record<string, unknown>)
-        : openclawMeta && typeof openclawMeta === "object" && !Array.isArray(openclawMeta)
-          ? (openclawMeta as Record<string, unknown>)
-          : undefined;
-  const clawdisRaw = metadataSource ?? frontmatter.clawdis;
+  const rareMeta = metadataRecord?.rare;
+  const clawdisRaw =
+    rareMeta && typeof rareMeta === "object" && !Array.isArray(rareMeta)
+      ? (rareMeta as Record<string, unknown>)
+      : frontmatter.rare && typeof frontmatter.rare === "object" && !Array.isArray(frontmatter.rare)
+        ? (frontmatter.rare as Record<string, unknown>)
+        : undefined;
 
-  // Support top-level frontmatter env/dependencies/author/links as fallback
-  // even when no clawdis block exists (per #350)
-  if (!clawdisRaw || typeof clawdisRaw !== "object" || Array.isArray(clawdisRaw)) {
-    return parseFrontmatterLevelDeclarations(frontmatter);
+  if (!clawdisRaw) {
+    return undefined;
   }
 
   try {
@@ -145,6 +138,23 @@ export function parseClawdisMetadata(frontmatter: ParsedSkillFrontmatter) {
   } catch {
     return undefined;
   }
+}
+
+export function hasLegacySkillMetadata(frontmatter: ParsedSkillFrontmatter) {
+  const metadata = getFrontmatterMetadata(frontmatter);
+  const metadataRecord =
+    metadata && typeof metadata === "object" && !Array.isArray(metadata)
+      ? (metadata as Record<string, unknown>)
+      : undefined;
+
+  return Boolean(
+    metadataRecord?.clawdbot ||
+      metadataRecord?.clawdis ||
+      metadataRecord?.openclaw ||
+      frontmatter.clawdbot ||
+      frontmatter.clawdis ||
+      frontmatter.openclaw,
+  );
 }
 
 export function isTextFile(path: string, contentType?: string | null) {
@@ -402,55 +412,4 @@ function parseSkillLinks(
   if (typeof obj.documentation === "string") links.documentation = obj.documentation.trim();
   if (typeof obj.changelog === "string") links.changelog = obj.changelog.trim();
   return Object.keys(links).length > 0 ? links : undefined;
-}
-
-/**
- * Parse top-level frontmatter env/dependencies/author/links
- * when no clawdis block is present (fallback for #350).
- */
-function parseFrontmatterLevelDeclarations(
-  frontmatter: ParsedSkillFrontmatter,
-): ClawdisSkillMetadata | undefined {
-  const metadata: ClawdisSkillMetadata = {};
-
-  // Parse requires block (env, bins, anyBins, config) from top-level frontmatter (#522)
-  const requiresRaw = frontmatter.requires;
-  if (requiresRaw && typeof requiresRaw === "object" && !Array.isArray(requiresRaw)) {
-    const req = requiresRaw as Record<string, unknown>;
-    const bins = normalizeStringList(req.bins);
-    const anyBins = normalizeStringList(req.anyBins);
-    const env = normalizeStringList(req.env);
-    const config = normalizeStringList(req.config);
-    if (bins.length || anyBins.length || env.length || config.length) {
-      metadata.requires = {};
-      if (bins.length) metadata.requires.bins = bins;
-      if (anyBins.length) metadata.requires.anyBins = anyBins;
-      if (env.length) metadata.requires.env = env;
-      if (config.length) metadata.requires.config = config;
-    }
-  }
-
-  // Parse primaryEnv from top-level frontmatter
-  if (typeof frontmatter.primaryEnv === "string") {
-    metadata.primaryEnv = String(frontmatter.primaryEnv).trim();
-  }
-
-  const envVars = parseEnvVarDeclarations(frontmatter.env);
-  if (envVars.length > 0) metadata.envVars = envVars;
-
-  const dependencies = parseDependencyDeclarations(frontmatter.dependencies);
-  if (dependencies.length > 0) metadata.dependencies = dependencies;
-
-  if (typeof frontmatter.author === "string") metadata.author = String(frontmatter.author).trim();
-
-  const links = parseSkillLinks(frontmatter.links);
-  if (links) metadata.links = links;
-
-  if (typeof frontmatter.homepage === "string") {
-    metadata.homepage = String(frontmatter.homepage).trim();
-  }
-
-  return Object.keys(metadata).length > 0
-    ? parseArk(ClawdisSkillMetadataSchema, metadata, "Clawdis metadata")
-    : undefined;
 }

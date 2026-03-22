@@ -48,17 +48,17 @@
 
 ## URL Quick Reference
 
-- Canonical site: `https://clawhub.ai` (prefer this over legacy domains).
-- Skill page URL format: `https://clawhub.ai/<owner>/<slug>` (owner handle preferred; falls back to owner id).
-- Skill API detail URL: `https://clawhub.ai/api/v1/skills/<slug>`.
-- Skill file URL: `https://clawhub.ai/api/v1/skills/<slug>/file?path=SKILL.md`.
+- Canonical skills site: Rarehub deployment URL from `VITE_SITE_URL` / `RAREHUB_SITE` (default fallback in code is still `https://clawhub.ai` until a new domain is assigned).
+- Skill page URL format: `<site>/<owner>/<slug>` (owner handle preferred; falls back to owner id).
+- Skill API detail URL: `<site>/api/v1/skills/<slug>`.
+- Skill file URL: `<site>/api/v1/skills/<slug>/file?path=SKILL.md`.
 - For “full URL?” requests, return the canonical page URL first, then API URL if useful.
 
 ## Configuration & Security
 
 - Local env: `.env.local` (never commit secrets).
 - Convex env holds JWT keys; Vercel only needs `VITE_CONVEX_URL` + `VITE_CONVEX_SITE_URL`.
-- OAuth: GitHub OAuth App credentials required for login.
+- Auth: Rare sessions are required for install, publish, import, and rating. Upload/import require `full` identity attestation and `L2` trust.
 
 ## Convex Ops (Gotchas)
 

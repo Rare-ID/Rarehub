@@ -1,57 +1,54 @@
-# `clawhub`
+# `rarehub`
 
-ClawHub CLI — install, update, search, and publish agent skills as folders.
+Rarehub CLI — install, update, search, publish, sync, and rate Rare-compatible skills.
 
 ## Install
 
 ```bash
 # From this repo (shortcut script at repo root)
-bun clawhub --help
+bun rarehub --help
 
 # Once published to npm
-# npm i -g clawhub
+# npm i -g rarehub
 ```
 
-## Auth (publish)
+## Auth
 
 ```bash
-clawhub login
-# or
-clawhub auth login
-
-# Headless / token paste
-# or (token paste / headless)
-clawhub login --token clh_...
+rare auth login --aud rarehub
+export RAREHUB_SESSION_TOKEN=<rare_session_token>
+rarehub whoami
 ```
 
 Notes:
 
-- Browser login opens `https://clawhub.ai/cli/auth` and completes via a loopback callback.
-- Token stored in `~/Library/Application Support/clawhub/config.json` on macOS (override via `CLAWHUB_CONFIG_PATH`, legacy `CLAWDHUB_CONFIG_PATH`).
+- Rarehub does not mint browser API tokens.
+- Global config stores registry only; session tokens come from env or `--session-token`.
+- Config path defaults to `~/Library/Application Support/clawhub/config.json` for compatibility and can be overridden with `RAREHUB_CONFIG_PATH`.
 
 ## Examples
 
 ```bash
-clawhub search "postgres backups"
-clawhub install my-skill-pack
-clawhub update --all
-clawhub update --all --no-input --force
-clawhub publish ./my-skill-pack --slug my-skill-pack --name "My Skill Pack" --version 1.2.0 --changelog "Fixes + docs"
+rarehub search "postgres backups"
+rarehub install my-skill-pack
+rarehub update --all
+rarehub publish ./my-skill-pack --slug my-skill-pack --name "My Skill Pack" --version 1.2.0 --changelog "Fixes + docs"
+rarehub rate my-skill-pack
 ```
 
 ## Sync (upload local skills)
 
 ```bash
 # Start anywhere; scans workdir first, then legacy Clawdis/Clawd/OpenClaw/Moltbot locations.
-clawhub sync
+rarehub sync
 
 # Explicit roots + non-interactive dry-run
-clawhub sync --root ../clawdis/skills --all --dry-run
+rarehub sync --root ../clawdis/skills --all --dry-run
 ```
 
 ## Defaults
 
-- Site: `https://clawhub.ai` (override via `--site` or `CLAWHUB_SITE`, legacy `CLAWDHUB_SITE`)
-- Registry: discovered from `/.well-known/clawhub.json` on the site (legacy `/.well-known/clawdhub.json`; override via `--registry` or `CLAWHUB_REGISTRY`)
-- Workdir: current directory (falls back to Clawdbot workspace if configured; override via `--workdir` or `CLAWHUB_WORKDIR`)
+- Site: `https://clawhub.ai` (override via `--site` or `RAREHUB_SITE`, legacy `CLAWHUB_SITE`)
+- Registry: discovered from `/.well-known/clawhub.json` on the site (legacy `/.well-known/clawdhub.json`; override via `--registry` or `RAREHUB_REGISTRY`)
+- Workdir: current directory (falls back to Clawdbot workspace if configured; override via `--workdir` or `RAREHUB_WORKDIR`)
 - Install dir: `./skills` under workdir (override via `--dir`)

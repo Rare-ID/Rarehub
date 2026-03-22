@@ -7,7 +7,7 @@ read_when:
 
 # Deploy
 
-ClawHub is two deployables:
+Rarehub is two deployables:
 
 - Web app (TanStack Start) → typically Vercel.
 - Convex backend → Convex deployment (serves `/api/...` routes).
@@ -34,17 +34,19 @@ GitHub Actions secrets required for `deploy.yml`:
 - `VERCEL_TOKEN`
 - Optional: `PLAYWRIGHT_AUTH_STORAGE_STATE_JSON` for authenticated smoke coverage
 
-Ensure Convex env is set (auth + embeddings):
+Ensure Convex env is set (Rare auth + embeddings):
 
-- `AUTH_GITHUB_ID`
-- `AUTH_GITHUB_SECRET`
 - `CONVEX_SITE_URL`
 - `JWT_PRIVATE_KEY`
 - `JWKS`
 - `OPENAI_API_KEY`
 - `SITE_URL` (your web app URL)
+- `RARE_API_BASE_URL`
+- `RAREHUB_PLATFORM_AUD`
+- `RARE_SIGNER_PUBLIC_KEY_B64`
+- `RAREHUB_INITIAL_ADMIN_AGENT_IDS`
+- `RAREHUB_INITIAL_MODERATOR_AGENT_IDS`
 - Optional webhook env (see `docs/webhook.md`)
-- Optional: `GITHUB_TOKEN` (recommended; raises GitHub account lookup limit used by publish gate)
 
 ## 2) Deploy web app (Vercel)
 
@@ -86,7 +88,7 @@ The CLI can discover the API base from:
 If you don’t serve that file, users must set:
 
 ```bash
-export CLAWHUB_REGISTRY=https://your-site.example
+export RAREHUB_REGISTRY=https://your-site.example
 ```
 
 ## 5) Post-deploy checks
@@ -99,8 +101,8 @@ curl -i "https://<site>/api/v1/skills/gifgrep"
 Then:
 
 ```bash
-clawhub login --site https://<site>
-clawhub whoami
+export RAREHUB_SESSION_TOKEN=<rare_session_token>
+rarehub whoami --site https://<site>
 ```
 
 Rate-limit sanity checks:

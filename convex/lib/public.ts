@@ -13,6 +13,8 @@ export type PublicSkill = Pick<
   | "slug"
   | "displayName"
   | "summary"
+  | "compatibility"
+  | "ratingSummary"
   | "ownerUserId"
   | "canonicalSkillId"
   | "forkOf"
@@ -37,6 +39,8 @@ export type HydratableSkill = Pick<
   | "slug"
   | "displayName"
   | "summary"
+  | "compatibility"
+  | "ratingSummary"
   | "ownerUserId"
   | "canonicalSkillId"
   | "forkOf"
@@ -111,6 +115,8 @@ export function toPublicSkill(skill: HydratableSkill | null | undefined): Public
     slug: skill.slug,
     displayName: skill.displayName,
     summary: skill.summary,
+    compatibility: skill.compatibility,
+    ratingSummary: skill.ratingSummary,
     ownerUserId: skill.ownerUserId,
     canonicalSkillId: skill.canonicalSkillId,
     forkOf: skill.forkOf,

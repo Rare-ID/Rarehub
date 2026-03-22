@@ -2,9 +2,17 @@ import { ConvexError } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
-import { hashToken } from "./tokens";
 
-type TokenAuthResult = { user: Doc<"users">; userId: Doc<"users">["_id"] };
+const rareAuthInternal = (internal as typeof internal & { rareAuth?: Record<string, unknown> })
+  .rareAuth as {
+  getSessionByTokenInternal: unknown;
+};
+
+type TokenAuthResult = {
+  user: Doc<"users">;
+  userId: Doc<"users">["_id"];
+  session: Doc<"rareSessions">;
+};
 
 export async function requireApiTokenUser(
   ctx: ActionCtx,
@@ -14,17 +22,20 @@ export async function requireApiTokenUser(
   const token = parseBearerToken(header);
   if (!token) throw new ConvexError("Unauthorized");
 
-  const tokenHash = await hashToken(token);
-  const apiToken = await ctx.runQuery(internal.tokens.getByHashInternal, { tokenHash });
-  if (!apiToken || apiToken.revokedAt) throw new ConvexError("Unauthorized");
+  const session = (await ctx.runQuery(rareAuthInternal.getSessionByTokenInternal as never, {
+    sessionToken: token,
+  } as never)) as Doc<"rareSessions"> | null;
+  const now = Math.floor(Date.now() / 1000);
+  if (!session || session.revokedAt || session.expiresAt < now || !session.userId) {
+    throw new ConvexError("Unauthorized");
+  }
 
-  const user = await ctx.runQuery(internal.tokens.getUserForTokenInternal, {
-    tokenId: apiToken._id,
+  const user = await ctx.runQuery(internal.users.getByIdInternal, {
+    userId: session.userId,
   });
   if (!user || user.deletedAt || user.deactivatedAt) throw new ConvexError("Unauthorized");
 
-  await ctx.runMutation(internal.tokens.touchInternal, { tokenId: apiToken._id });
-  return { user, userId: user._id };
+  return { user, userId: user._id, session };
 }
 
 export async function getOptionalApiTokenUserId(
@@ -35,19 +46,21 @@ export async function getOptionalApiTokenUserId(
   const token = parseBearerToken(header);
   if (!token) return null;
 
-  const tokenHash = await hashToken(token);
-  const apiToken = await ctx.runQuery(internal.tokens.getByHashInternal, { tokenHash });
-  if (!apiToken || apiToken.revokedAt) return null;
+  const session = (await ctx.runQuery(rareAuthInternal.getSessionByTokenInternal as never, {
+    sessionToken: token,
+  } as never)) as Doc<"rareSessions"> | null;
+  const now = Math.floor(Date.now() / 1000);
+  if (!session || session.revokedAt || session.expiresAt < now || !session.userId) return null;
 
-  const user = await ctx.runQuery(internal.tokens.getUserForTokenInternal, {
-    tokenId: apiToken._id,
+  const user = await ctx.runQuery(internal.users.getByIdInternal, {
+    userId: session.userId,
   });
   if (!user || user.deletedAt || user.deactivatedAt) return null;
 
   return user._id;
 }
 
-function parseBearerToken(header: string | null) {
+export function parseBearerToken(header: string | null) {
   if (!header) return null;
   const trimmed = header.trim();
   if (!trimmed.toLowerCase().startsWith("bearer ")) return null;

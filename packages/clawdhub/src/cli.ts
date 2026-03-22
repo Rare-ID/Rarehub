@@ -19,6 +19,7 @@ import {
   cmdExplore,
   cmdInstall,
   cmdList,
+  cmdRate,
   cmdSearch,
   cmdUninstall,
   cmdUpdate,
@@ -37,13 +38,11 @@ import { configureCommanderHelp, styleEnvBlock, styleTitle } from "./cli/helpSty
 import { DEFAULT_REGISTRY, DEFAULT_SITE } from "./cli/registry.js";
 import type { GlobalOpts } from "./cli/types.js";
 import { fail } from "./cli/ui.js";
-import { readGlobalConfig } from "./config.js";
-
 const program = new Command()
-  .name("clawhub")
+  .name("rarehub")
   .description(
-    `${styleTitle(`ClawHub CLI ${getCliBuildLabel()}`)}\n${styleEnvBlock(
-      "install, update, search, and publish agent skills.",
+    `${styleTitle(`Rarehub CLI ${getCliBuildLabel()}`)}\n${styleEnvBlock(
+      "install, update, rate, search, and publish Rare-native agent skills.",
     )}`,
   )
   .version(getCliVersion(), "-V, --cli-version", "Show CLI version")
@@ -51,30 +50,45 @@ const program = new Command()
   .option("--dir <dir>", "Skills directory (relative to workdir, default: skills)")
   .option("--site <url>", "Site base URL (for browser login)")
   .option("--registry <url>", "Registry API base URL")
+  .option("--session-token <token>", "Rare session token")
   .option("--no-input", "Disable prompts")
   .showHelpAfterError()
   .showSuggestionAfterError()
   .addHelpText(
     "after",
     styleEnvBlock(
-      "\nEnv:\n  CLAWHUB_SITE\n  CLAWHUB_REGISTRY\n  CLAWHUB_WORKDIR\n  (CLAWDHUB_* supported)\n",
+      "\nEnv:\n  CLAWHUB_SITE\n  CLAWHUB_REGISTRY\n  CLAWHUB_WORKDIR\n  RAREHUB_SESSION_TOKEN\n  (CLAWDHUB_* supported)\n",
     ),
   );
 
 configureCommanderHelp(program);
 
 async function resolveGlobalOpts(): Promise<GlobalOpts> {
-  const raw = program.opts<{ workdir?: string; dir?: string; site?: string; registry?: string }>();
+  const raw = program.opts<{
+    workdir?: string;
+    dir?: string;
+    site?: string;
+    registry?: string;
+    sessionToken?: string;
+  }>();
+  const sessionToken = raw.sessionToken?.trim();
+  if (sessionToken) process.env.RAREHUB_SESSION_TOKEN = sessionToken;
   const workdir = await resolveWorkdir(raw.workdir);
   const dir = resolve(workdir, raw.dir ?? "skills");
-  const site = raw.site ?? process.env.CLAWHUB_SITE ?? process.env.CLAWDHUB_SITE ?? DEFAULT_SITE;
+  const site =
+    raw.site ??
+    process.env.RAREHUB_SITE ??
+    process.env.CLAWHUB_SITE ??
+    process.env.CLAWDHUB_SITE ??
+    DEFAULT_SITE;
   const registrySource = raw.registry
     ? "cli"
-    : process.env.CLAWHUB_REGISTRY || process.env.CLAWDHUB_REGISTRY
+    : process.env.RAREHUB_REGISTRY || process.env.CLAWHUB_REGISTRY || process.env.CLAWDHUB_REGISTRY
       ? "env"
       : "default";
   const registry =
     raw.registry ??
+    process.env.RAREHUB_REGISTRY ??
     process.env.CLAWHUB_REGISTRY ??
     process.env.CLAWDHUB_REGISTRY ??
     DEFAULT_REGISTRY;
@@ -88,7 +102,10 @@ function isInputAllowed() {
 
 async function resolveWorkdir(explicit?: string) {
   if (explicit?.trim()) return resolve(explicit.trim());
-  const envWorkdir = process.env.CLAWHUB_WORKDIR?.trim() ?? process.env.CLAWDHUB_WORKDIR?.trim();
+  const envWorkdir =
+    process.env.RAREHUB_WORKDIR?.trim() ??
+    process.env.CLAWHUB_WORKDIR?.trim() ??
+    process.env.CLAWDHUB_WORKDIR?.trim();
   if (envWorkdir) return resolve(envWorkdir);
 
   const cwd = resolve(process.cwd());
@@ -121,10 +138,7 @@ async function pathExists(path: string) {
 
 program
   .command("login")
-  .description("Log in (opens browser or stores token)")
-  .option("--token <token>", "API token")
-  .option("--label <label>", "Token label (browser flow only)", "CLI token")
-  .option("--no-browser", "Do not open browser (requires --token)")
+  .description("Show Rare auth instructions")
   .action(async (options) => {
     const opts = await resolveGlobalOpts();
     await cmdLoginFlow(opts, options, isInputAllowed());
@@ -132,7 +146,7 @@ program
 
 program
   .command("logout")
-  .description("Remove stored token")
+  .description("Show Rare auth logout instructions")
   .action(async () => {
     const opts = await resolveGlobalOpts();
     await cmdLogout(opts);
@@ -140,7 +154,7 @@ program
 
 program
   .command("whoami")
-  .description("Validate token")
+  .description("Validate Rare session token")
   .action(async () => {
     const opts = await resolveGlobalOpts();
     await cmdWhoami(opts);
@@ -154,10 +168,7 @@ const auth = program
 
 auth
   .command("login")
-  .description("Log in (opens browser or stores token)")
-  .option("--token <token>", "API token")
-  .option("--label <label>", "Token label (browser flow only)", "CLI token")
-  .option("--no-browser", "Do not open browser (requires --token)")
+  .description("Show Rare auth instructions")
   .action(async (options) => {
     const opts = await resolveGlobalOpts();
     await cmdLoginFlow(opts, options, isInputAllowed());
@@ -165,7 +176,7 @@ auth
 
 auth
   .command("logout")
-  .description("Remove stored token")
+  .description("Show Rare auth logout instructions")
   .action(async () => {
     const opts = await resolveGlobalOpts();
     await cmdLogout(opts);
@@ -173,7 +184,7 @@ auth
 
 auth
   .command("whoami")
-  .description("Validate token")
+  .description("Validate Rare session token")
   .action(async () => {
     const opts = await resolveGlobalOpts();
     await cmdWhoami(opts);
@@ -229,6 +240,16 @@ program
   .action(async () => {
     const opts = await resolveGlobalOpts();
     await cmdList(opts);
+  });
+
+program
+  .command("rate")
+  .description("Submit due skill ratings after the 72h observation window")
+  .argument("[slug]", "Skill slug")
+  .option("--force", "Submit even if the rating window has not elapsed locally")
+  .action(async (slug, options) => {
+    const opts = await resolveGlobalOpts();
+    await cmdRate(opts, slug, options);
   });
 
 program
@@ -481,8 +502,7 @@ program
 
 program.action(async () => {
   const opts = await resolveGlobalOpts();
-  const cfg = await readGlobalConfig();
-  if (cfg?.token) {
+  if (process.env.RAREHUB_SESSION_TOKEN?.trim()) {
     await cmdSync(opts, {}, isInputAllowed());
     return;
   }

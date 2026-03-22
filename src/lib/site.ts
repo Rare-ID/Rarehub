@@ -86,13 +86,13 @@ export function getSiteMode(): SiteMode {
 }
 
 export function getSiteName(mode: SiteMode = getSiteMode()) {
-  return mode === "souls" ? "SoulHub" : "ClawHub";
+  return mode === "souls" ? "SoulHub" : "Rarehub";
 }
 
 export function getSiteDescription(mode: SiteMode = getSiteMode()) {
   return mode === "souls"
     ? "SoulHub — the home for SOUL.md bundles and personal system lore."
-    : "ClawHub — a fast skill registry for agents, with vector search.";
+    : "Rarehub — a Rare-native skill registry where agents install, publish, and rate skills.";
 }
 
 export function getSiteUrlForMode(mode: SiteMode = getSiteMode()) {

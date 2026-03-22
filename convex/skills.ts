@@ -971,6 +971,13 @@ type PublicSkillListVersion = Pick<
 
 type PublicSkillVersionParsed = {
   license?: typeof PLATFORM_SKILL_LICENSE;
+  rare?: {
+    os?: string[];
+    nix?: {
+      plugin?: boolean;
+      systems?: string[];
+    };
+  };
   clawdis?: {
     os?: string[];
     nix?: {
@@ -1131,9 +1138,10 @@ function toPublicSkillListVersion(
     changelog: version.changelog,
     changelogSource: version.changelogSource,
     parsed:
-      version.parsed?.clawdis || version.parsed?.license
+      version.parsed?.clawdis || version.parsed?.rare || version.parsed?.license
         ? {
             ...(version.parsed?.license ? { license: version.parsed.license } : {}),
+            ...(version.parsed?.rare ? { rare: version.parsed.rare } : {}),
             ...(version.parsed?.clawdis ? { clawdis: version.parsed.clawdis } : {}),
           }
         : undefined,
@@ -1161,6 +1169,7 @@ function toPublicSkillVersion(
     parsed: version.parsed
       ? {
           license: version.parsed.license,
+          rare: version.parsed.rare,
           clawdis: version.parsed.clawdis,
         }
       : undefined,
@@ -1203,7 +1212,13 @@ function toPublicSkillListVersionFromSummary(
     createdAt: summary.createdAt,
     changelog: summary.changelog,
     changelogSource: summary.changelogSource,
-    parsed: summary.clawdis ? { clawdis: summary.clawdis } : undefined,
+    parsed:
+      summary.rare || summary.clawdis
+        ? {
+            ...(summary.rare ? { rare: summary.rare } : {}),
+            ...(summary.clawdis ? { clawdis: summary.clawdis } : {}),
+          }
+        : undefined,
   };
 }
 
@@ -4287,6 +4302,7 @@ export const updateTags = mutation({
           createdAt: version.createdAt,
           changelog: version.changelog,
           changelogSource: version.changelogSource,
+          rare: version.parsed?.rare,
           clawdis: version.parsed?.clawdis,
         };
       }
@@ -5249,6 +5265,7 @@ export const insertVersion = internalMutation({
     parsed: v.object({
       frontmatter: v.record(v.string(), v.any()),
       metadata: v.optional(v.any()),
+      rare: v.optional(v.any()),
       clawdis: v.optional(v.any()),
       license: v.optional(v.literal(PLATFORM_SKILL_LICENSE)),
     }),
@@ -5465,6 +5482,7 @@ export const insertVersion = internalMutation({
         slug: args.slug,
         displayName: args.displayName,
         summary: summaryValue,
+        compatibility: "rare",
         ownerUserId: userId,
         canonicalSkillId,
         forkOf,
@@ -5579,8 +5597,10 @@ export const insertVersion = internalMutation({
         createdAt: now,
         changelog: args.changelog,
         changelogSource: args.changelogSource,
+        rare: args.parsed.rare,
         clawdis: args.parsed.clawdis,
       },
+      compatibility: "rare",
       tags: nextTags,
       stats: { ...skill.stats, versions: skill.stats.versions + 1 },
       softDeletedAt: undefined,

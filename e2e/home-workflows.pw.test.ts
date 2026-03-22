@@ -5,14 +5,14 @@ test("home install switcher and browse CTA work", async ({ page }) => {
   const errors = trackRuntimeErrors(page);
 
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: /clawhub, the skill dock/i })).toBeVisible();
-  await expect(page.getByText("npx clawhub@latest install sonoscli")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /rarehub, the rare-native dock/i })).toBeVisible();
+  await expect(page.getByText("npx rarehub@latest install sonoscli")).toBeVisible();
 
   await page.getByRole("tab", { name: "pnpm" }).click();
-  await expect(page.getByText("pnpm dlx clawhub@latest install sonoscli")).toBeVisible();
+  await expect(page.getByText("pnpm dlx rarehub@latest install sonoscli")).toBeVisible();
 
   await page.getByRole("tab", { name: "bun" }).click();
-  await expect(page.getByText("bunx clawhub@latest install sonoscli")).toBeVisible();
+  await expect(page.getByText("bunx rarehub@latest install sonoscli")).toBeVisible();
 
   await page.getByRole("link", { name: "Browse skills" }).click();
   await expect(page).toHaveURL(/\/skills/);

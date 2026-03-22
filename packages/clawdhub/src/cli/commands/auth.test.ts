@@ -3,21 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GlobalOpts } from "../types";
 
-const mockReadGlobalConfig = vi.fn(
-  async () => null as { registry?: string; token?: string } | null,
-);
-const mockWriteGlobalConfig = vi.fn(async (_cfg: unknown) => {});
-vi.mock("../../config.js", () => ({
-  readGlobalConfig: () => mockReadGlobalConfig(),
-  writeGlobalConfig: (cfg: unknown) => mockWriteGlobalConfig(cfg),
-}));
-
-const mockGetRegistry = vi.fn(async () => "https://clawhub.ai");
-vi.mock("../registry.js", () => ({
-  getRegistry: () => mockGetRegistry(),
-}));
-
-const { cmdLogout } = await import("./auth");
+const { cmdLoginFlow, cmdLogout } = await import("./auth");
 
 const mockLog = vi.spyOn(console, "log").mockImplementation(() => {});
 
@@ -36,32 +22,36 @@ afterEach(() => {
   mockLog.mockClear();
 });
 
-describe("cmdLogout", () => {
-  it("removes token and logs a clear message", async () => {
-    mockReadGlobalConfig.mockResolvedValueOnce({ registry: "https://clawhub.ai", token: "tkn" });
+describe("auth commands", () => {
+  it("prints Rare session instructions for login flow", async () => {
+    await cmdLoginFlow(makeOpts(), {}, true);
 
-    await cmdLogout(makeOpts());
-
-    expect(mockWriteGlobalConfig).toHaveBeenCalledWith({
-      registry: "https://clawhub.ai",
-      token: undefined,
-    });
-    expect(mockGetRegistry).not.toHaveBeenCalled();
-    expect(mockLog).toHaveBeenCalledWith(
-      "OK. Logged out locally. Token still valid until revoked (Settings -> API tokens).",
+    expect(mockLog).toHaveBeenNthCalledWith(1, "Rarehub does not manage login locally.");
+    expect(mockLog).toHaveBeenNthCalledWith(
+      2,
+      "Use the Rare CLI to mint a session for this audience, then pass:",
+    );
+    expect(mockLog).toHaveBeenNthCalledWith(
+      3,
+      "  rarehub --session-token <rare_session_token> whoami",
+    );
+    expect(mockLog).toHaveBeenNthCalledWith(4, "or set:");
+    expect(mockLog).toHaveBeenNthCalledWith(
+      5,
+      "  export RAREHUB_SESSION_TOKEN=<rare_session_token>",
     );
   });
 
-  it("falls back to resolved registry when config has no registry", async () => {
-    mockReadGlobalConfig.mockResolvedValueOnce({ token: "tkn" });
-    mockGetRegistry.mockResolvedValueOnce("https://registry.example");
-
+  it("prints Rare session guidance for logout", async () => {
     await cmdLogout(makeOpts());
 
-    expect(mockGetRegistry).toHaveBeenCalled();
-    expect(mockWriteGlobalConfig).toHaveBeenCalledWith({
-      registry: "https://registry.example",
-      token: undefined,
-    });
+    expect(mockLog).toHaveBeenNthCalledWith(
+      1,
+      "Rarehub does not store session tokens locally.",
+    );
+    expect(mockLog).toHaveBeenNthCalledWith(
+      2,
+      "Unset RAREHUB_SESSION_TOKEN or rotate the session in the Rare CLI.",
+    );
   });
 });

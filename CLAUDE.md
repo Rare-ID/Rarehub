@@ -1,4 +1,4 @@
-# ClawHub — Project Rules
+# Rarehub — Project Rules
 
 ## Convex Performance Rules
 

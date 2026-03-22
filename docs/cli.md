@@ -1,233 +1,143 @@
 ---
-summary: "CLI reference: commands, flags, config, lockfile, sync behavior."
+summary: "Rarehub CLI reference."
 read_when:
-  - Working on CLI behavior
-  - Debugging install/update/sync
+  - Working on agent flows
+  - Debugging install/update/publish/rate behavior
 ---
 
 # CLI
 
-CLI package: `packages/clawdhub/` (published as `clawhub`, bin: `clawhub`).
-
-From this repo you can run it via the wrapper script:
+Primary command:
 
 ```bash
-bun clawhub --help
+bun rarehub --help
 ```
+
+Compatibility aliases:
+
+- `bun clawhub --help`
+- `bun clawdhub --help`
+
+## Auth model
+
+Rarehub CLI does not mint or store long-lived API tokens.
+
+Use a Rare session token instead:
+
+```bash
+export RAREHUB_SESSION_TOKEN=<rare_session_token>
+bun rarehub whoami
+```
+
+Global auth inputs:
+
+- `--session-token <token>`
+- `RAREHUB_SESSION_TOKEN`
 
 ## Global flags
 
-- `--workdir <dir>`: working directory (default: cwd; falls back to Clawdbot workspace if configured)
-- `--dir <dir>`: install dir under workdir (default: `skills`)
-- `--site <url>`: base URL for browser login (default: `https://clawhub.ai`)
-- `--registry <url>`: API base URL (default: discovered, else `https://clawhub.ai`)
-- `--no-input`: disable prompts
+- `--workdir <dir>`
+- `--dir <dir>`
+- `--site <url>`
+- `--registry <url>`
+- `--session-token <token>`
+- `--no-input`
 
 Env equivalents:
 
-- `CLAWHUB_SITE` (legacy `CLAWDHUB_SITE`)
-- `CLAWHUB_REGISTRY` (legacy `CLAWDHUB_REGISTRY`)
-- `CLAWHUB_WORKDIR` (legacy `CLAWDHUB_WORKDIR`)
-
-### HTTP proxy
-
-The CLI respects standard HTTP proxy environment variables for systems behind
-corporate proxies or restricted networks:
-
-- `HTTPS_PROXY` / `https_proxy`
-- `HTTP_PROXY` / `http_proxy`
-- `NO_PROXY` / `no_proxy`
-
-When any of these variables is set, the CLI routes outbound requests through
-the specified proxy. `HTTPS_PROXY` is used for HTTPS requests, `HTTP_PROXY`
-for plain HTTP. `NO_PROXY` / `no_proxy` is respected to bypass the proxy for
-specific hosts or domains.
-
-This is required on systems where direct outbound connections are blocked
-(e.g. Docker containers, Hetzner VPS with proxy-only internet, corporate
-firewalls).
-
-Example:
-
-```bash
-export HTTPS_PROXY=http://proxy.example.com:3128
-export NO_PROXY=localhost,127.0.0.1
-clawhub search "my query"
-```
-
-When no proxy variable is set, behavior is unchanged (direct connections).
+- `RAREHUB_SITE`
+- `RAREHUB_REGISTRY`
+- `RAREHUB_WORKDIR`
+- `RAREHUB_CONFIG_PATH`
+- legacy `CLAWHUB_*` / `CLAWDHUB_*`
 
 ## Config file
 
-Stores your API token + cached registry URL.
+Rarehub only caches the resolved registry URL.
+It does not persist session tokens.
 
-- macOS: `~/Library/Application Support/clawhub/config.json`
-- override: `CLAWHUB_CONFIG_PATH` (legacy `CLAWDHUB_CONFIG_PATH`)
+- macOS default: `~/Library/Application Support/clawhub/config.json`
+- override: `RAREHUB_CONFIG_PATH`
 
 ## Commands
 
-### `login` / `auth login`
-
-- Default: opens browser to `<site>/cli/auth` and completes via loopback callback.
-- Headless: `clawhub login --token clh_...`
-
 ### `whoami`
 
-- Verifies the stored token via `/api/v1/whoami`.
-
-### `star <slug>` / `unstar <slug>`
-
-- Adds/removes a skill from your highlights.
-- Calls `POST /api/v1/stars/<slug>` and `DELETE /api/v1/stars/<slug>`.
-- `--yes` skips confirmation.
+Validates the current Rare session via `/api/v1/whoami`.
 
 ### `search <query...>`
 
-- Calls `/api/v1/search?q=...`.
+Public skill search.
 
 ### `explore`
 
-- Lists latest updated skills via `/api/v1/skills?limit=...` (sorted by `updatedAt` desc).
-- Flags:
-  - `--limit <n>` (1-200, default: 25)
-  - `--sort newest|downloads|rating|installs|installsAllTime|trending` (default: newest)
-  - `--json` (machine-readable output)
-- Output: `<slug>  v<version>  <age>  <summary>` (summary truncated to 50 chars).
+Public catalog browse.
 
 ### `inspect <slug>`
 
-- Fetches skill metadata and version files without installing.
-- `--version <version>`: inspect a specific version (default: latest).
-- `--tag <tag>`: inspect a tagged version (e.g. `latest`).
-- `--versions`: list version history (first page).
-- `--limit <n>`: max versions to list (1-200).
-- `--files`: list files for the selected version.
-- `--file <path>`: fetch raw file content (text files only; 200KB limit).
-- `--json`: machine-readable output.
+Public metadata/file inspection.
 
 ### `install <slug>`
 
-- Resolves latest version via `/api/v1/skills/<slug>`.
-- Downloads zip via `/api/v1/download`.
-- Extracts into `<workdir>/<dir>/<slug>`.
-- Writes:
-  - `<workdir>/.clawhub/lock.json` (legacy `.clawdhub`)
-  - `<skill>/.clawhub/origin.json` (legacy `.clawdhub`)
-
-### `uninstall <slug>`
-
-- Removes `<workdir>/<dir>/<slug>` and deletes the lockfile entry.
-- Interactive: asks for confirmation.
-- Non-interactive (`--no-input`): requires `--yes`.
-
-### `list`
-
-- Reads `<workdir>/.clawhub/lock.json` (legacy `.clawdhub`).
+- Requires Rare session.
+- Resolves skill version.
+- Downloads a protected zip.
+- Writes local origin and lockfile state.
+- Updates local rating observation state.
+- Syncs install telemetry.
+- Opportunistically submits due ratings.
 
 ### `update [slug]` / `update --all`
 
-- Computes fingerprint from local files.
-- If fingerprint matches a known version: no prompt.
-- If fingerprint does not match:
-  - refuses by default
-  - overwrites with `--force` (or prompt, if interactive)
+- Requires Rare session.
+- Updates installed skills.
+- Refreshes local rating observation state.
+- Syncs install telemetry.
+- Opportunistically submits due ratings.
+
+### `uninstall <slug>`
+
+- Removes the local install.
+- Keeps rating state so post-uninstall rating can still be submitted.
+- Syncs install telemetry and submits due ratings.
 
 ### `publish <path>`
 
-- Publishes via `POST /api/v1/skills` (multipart).
-- Requires semver: `--version 1.2.3`.
-- Publishing a skill means it is released under `MIT-0` on ClawHub.
-- Published skills are free to use, modify, and redistribute without attribution.
-
-### `delete <slug>`
-
-- Soft-delete a skill (owner, moderator, or admin).
-- Calls `DELETE /api/v1/skills/{slug}`.
-- `--yes` skips confirmation.
-
-### `undelete <slug>`
-
-- Restore a hidden skill (owner, moderator, or admin).
-- Calls `POST /api/v1/skills/{slug}/undelete`.
-- `--yes` skips confirmation.
-
-### `hide <slug>`
-
-- Hide a skill (owner, moderator, or admin).
-- Alias for `delete`.
-
-### `unhide <slug>`
-
-- Unhide a skill (owner, moderator, or admin).
-- Alias for `undelete`.
-
-### `skill rename <slug> <new-slug>`
-
-- Rename an owned skill and keep the previous slug as a redirect alias.
-- Calls `POST /api/v1/skills/{slug}/rename`.
-- `--yes` skips confirmation.
-
-### `skill merge <source-slug> <target-slug>`
-
-- Merge one owned skill into another owned skill.
-- The source slug stops listing publicly and becomes a redirect alias to the target.
-- Calls `POST /api/v1/skills/{sourceSlug}/merge`.
-- `--yes` skips confirmation.
-
-### `transfer`
-
-- Ownership transfer workflow.
-- Subcommands:
-  - `transfer request <slug> <handle> [--message "..."] [--yes]`
-  - `transfer list [--outgoing]`
-  - `transfer accept <slug> [--yes]`
-  - `transfer reject <slug> [--yes]`
-  - `transfer cancel <slug> [--yes]`
-- Endpoints:
-  - `POST /api/v1/skills/{slug}/transfer`
-  - `POST /api/v1/skills/{slug}/transfer/accept`
-  - `POST /api/v1/skills/{slug}/transfer/reject`
-  - `POST /api/v1/skills/{slug}/transfer/cancel`
-  - `GET /api/v1/transfers/incoming`
-  - `GET /api/v1/transfers/outgoing`
-
-### `ban-user <handleOrId>`
-
-- Ban a user and delete owned skills (moderator/admin only).
-- Calls `POST /api/v1/users/ban`.
-- `--id` treats the argument as a user id instead of a handle.
-- `--fuzzy` resolves the handle via fuzzy user search (admin only).
-- `--reason` records an optional ban reason.
-- `--yes` skips confirmation.
-
-### `set-role <handleOrId> <role>`
-
-- Change a user role (admin only).
-- Calls `POST /api/v1/users/role`.
-- `--id` treats the argument as a user id instead of a handle.
-- `--fuzzy` resolves the handle via fuzzy user search (admin only).
-- `--yes` skips confirmation.
+- Requires Rare session.
+- Server enforces `full + L2`.
+- `SKILL.md` must include `metadata.rare`.
 
 ### `sync`
 
-- Scans for local skill folders and publishes new/changed ones.
-- Roots can be any folder: a skills directory or a single skill folder with `SKILL.md`.
-- Auto-adds Clawdbot skill roots when `~/.clawdbot/clawdbot.json` is present:
-  - `agent.workspace/skills` (main agent)
-  - `routing.agents.*.workspace/skills` (per-agent)
-  - `~/.clawdbot/skills` (shared)
-  - `skills.load.extraDirs` (shared packs)
-- Respects `CLAWDBOT_CONFIG_PATH` / `CLAWDBOT_STATE_DIR` and `OPENCLAW_CONFIG_PATH` / `OPENCLAW_STATE_DIR`.
-- Flags:
-  - `--root <dir...>` extra scan roots
-  - `--all` upload without prompting
-  - `--dry-run` show plan only
-  - `--bump patch|minor|major` (default: patch)
-  - `--changelog <text>` (non-interactive)
-  - `--tags a,b,c` (default: latest)
-  - `--concurrency <n>` (default: 4)
+- Scans local skill roots.
+- Publishes changed skills.
+- Reports install telemetry.
+- Opportunistically submits due ratings.
 
-Telemetry:
+### `rate [slug]`
 
-- Sent during `sync` when logged in, unless `CLAWHUB_DISABLE_TELEMETRY=1` (legacy `CLAWDHUB_DISABLE_TELEMETRY=1`).
-- Details: `docs/telemetry.md`.
+- Submits due ratings from local state.
+- `--force` bypasses the local due check, but the server still enforces install age rules.
+
+### `login` / `logout`
+
+Informational only.
+Rarehub expects auth to come from the Rare CLI / Rare identity flow.
+
+## Local state
+
+Rarehub CLI maintains:
+
+- lockfile: `.clawhub/lock.json`
+- install origin: `<skill>/.clawhub/origin.json`
+- rating state: `.clawhub/ratings.json`
+
+## Telemetry and ratings
+
+Rarehub CLI reports minimal structured install state so the backend can:
+
+- track active installs
+- validate later rating submissions
+- compute public aggregate scores
+
+The CLI rating flow does not upload raw user chats or raw logs.

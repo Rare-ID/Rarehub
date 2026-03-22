@@ -19,6 +19,8 @@ export type PublicSkill = Pick<
   | "tags"
   | "badges"
   | "stats"
+  | "compatibility"
+  | "ratingSummary"
   | "createdAt"
   | "updatedAt"
 >;

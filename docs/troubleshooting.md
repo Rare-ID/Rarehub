@@ -6,16 +6,16 @@ read_when:
 
 # Troubleshooting
 
-## `clawhub login` opens browser but never completes
+## Rare session not recognized by the CLI
 
-- Ensure your browser can reach `http://127.0.0.1:<port>/callback` (local firewalls/VPNs can interfere).
-- Use headless mode:
-  - create a token in the web UI (Settings → API tokens)
-  - `clawhub login --token clh_...`
+- Ensure `RAREHUB_SESSION_TOKEN` is set in the same shell that runs the CLI.
+- Validate the session with:
+  - `rarehub whoami`
+- If it still fails, mint a fresh Rare session for the `rarehub` audience.
 
 ## `whoami` / `publish` returns `Unauthorized` (401)
 
-- Token missing or revoked: check your config file (`CLAWHUB_CONFIG_PATH` override?).
+- Rare session missing or expired: export a fresh `RAREHUB_SESSION_TOKEN`.
 - Ensure requests include `Authorization: Bearer ...` (CLI does this automatically).
 
 ## CLI/API returns `Rate limit exceeded` (429)
@@ -43,7 +43,7 @@ Error: fetch failed
 
 ```bash
 export HTTPS_PROXY=http://proxy.example.com:3128
-clawhub search "my query"
+rarehub search "my query"
 ```
 
 The CLI respects `HTTPS_PROXY`, `HTTP_PROXY`, `https_proxy`, and `http_proxy`.
@@ -53,11 +53,11 @@ The CLI respects `HTTPS_PROXY`, `HTTP_PROXY`, `https_proxy`, and `http_proxy`.
 - Set `OPENAI_API_KEY` in the Convex environment (not only locally).
 - Re-run `bunx convex dev` / `bunx convex deploy` after setting env.
 
-## `publish` fails with `GitHub API rate limit exceeded`
+## `publish` fails with Rare trust errors
 
-- This is the GitHub account-age gate lookup hitting unauthenticated limits.
-- Set `GITHUB_TOKEN` in Convex environment to use authenticated GitHub API limits.
-- Retry publish after a short wait if the limit was already exhausted.
+- Upload/import require `identityMode=full` and `effectiveLevel=L2`.
+- Confirm the Rare session returned by `rarehub whoami` shows the expected level.
+- Re-authenticate with the correct Rare identity if the session is `public` or below `L2`.
 
 ## `sync` says “No skills found”
 
@@ -68,7 +68,7 @@ The CLI respects `HTTPS_PROXY`, `HTTP_PROXY`, `https_proxy`, and `http_proxy`.
 - Provide explicit roots:
 
 ```bash
-clawhub sync --root /path/to/skills
+rarehub sync --root /path/to/skills
 ```
 
 ## `update` refuses due to “local changes (no match)”
@@ -76,8 +76,8 @@ clawhub sync --root /path/to/skills
 - Your local files don’t match any published fingerprint.
 - Options:
   - keep local edits; skip updating
-  - overwrite: `clawhub update <slug> --force`
-  - publish as fork: copy to new folder/slug then `clawhub publish ... --fork-of upstream@version`
+  - overwrite: `rarehub update <slug> --force`
+  - publish as fork: copy to new folder/slug then `rarehub publish ... --fork-of upstream@version`
 
 ## `GET /api/*` works locally but not on Vercel
 

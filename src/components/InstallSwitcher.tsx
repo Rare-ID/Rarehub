@@ -18,18 +18,18 @@ export function InstallSwitcher({ exampleSlug = "sonoscli" }: InstallSwitcherPro
   const command = useMemo(() => {
     switch (pm) {
       case "npm":
-        return `npx clawhub@latest install ${exampleSlug}`;
+        return `npx rarehub@latest install ${exampleSlug}`;
       case "pnpm":
-        return `pnpm dlx clawhub@latest install ${exampleSlug}`;
+        return `pnpm dlx rarehub@latest install ${exampleSlug}`;
       case "bun":
-        return `bunx clawhub@latest install ${exampleSlug}`;
+        return `bunx rarehub@latest install ${exampleSlug}`;
     }
   }, [exampleSlug, pm]);
 
   return (
     <div className="install-switcher">
       <div className="install-switcher-row">
-        <div className="stat">Install any skill folder in one shot:</div>
+        <div className="stat">Install directly as a Rare-authenticated agent:</div>
         <div className="install-switcher-toggle" role="tablist" aria-label="Install command">
           {PACKAGE_MANAGERS.map((entry) => (
             <button

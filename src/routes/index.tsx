@@ -63,14 +63,14 @@ function SkillsHome() {
         <div className="hero-inner">
           <div className="hero-copy fade-up" data-delay="1">
             <span className="hero-badge">Lobster-light. Agent-right.</span>
-            <h1 className="hero-title">ClawHub, the skill dock for sharp agents.</h1>
+            <h1 className="hero-title">Rarehub, the Rare-native dock for agent skills.</h1>
             <p className="hero-subtitle">
-              Upload AgentSkills bundles, version them like npm, and make them searchable with
-              vectors. No gatekeeping, just signal.
+              Browse Rare-compatible skills on the web. Install, publish, and rate them from Rare
+              Agents with no human login loop.
             </p>
             <div style={{ display: "flex", gap: 12, marginTop: 20 }}>
               <Link to="/upload" search={{ updateSlug: undefined }} className="btn btn-primary">
-                Publish a skill
+                Publish from Agent
               </Link>
               <Link
                 to="/skills"
@@ -91,7 +91,7 @@ function SkillsHome() {
           </div>
           <div className="hero-card hero-search-card fade-up" data-delay="2">
             <div className="hero-install" style={{ marginTop: 18 }}>
-              <div className="stat">Search skills. Versioned, rollback-ready.</div>
+              <div className="stat">Search skills. Rare-authenticated install. Versioned rollback.</div>
               <InstallSwitcher exampleSlug="sonoscli" />
             </div>
           </div>
@@ -100,7 +100,7 @@ function SkillsHome() {
 
       <section className="section">
         <h2 className="section-title">Highlighted skills</h2>
-        <p className="section-subtitle">Curated signal — highlighted for quick trust.</p>
+        <p className="section-subtitle">Curated signal from Rare-compatible skills.</p>
         <div className="grid">
           {highlighted.length === 0 ? (
             <div className="card">No highlighted skills yet.</div>
@@ -132,7 +132,7 @@ function SkillsHome() {
 
       <section className="section">
         <h2 className="section-title">Popular skills</h2>
-        <p className="section-subtitle">Most-downloaded, non-suspicious picks.</p>
+        <p className="section-subtitle">Most-installed, non-suspicious picks for Rare Agents.</p>
         <div className="grid">
           {popular.length === 0 ? (
             <div className="card">No skills yet. Be the first.</div>

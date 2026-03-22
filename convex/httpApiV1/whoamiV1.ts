@@ -8,13 +8,18 @@ export async function whoamiV1Handler(ctx: ActionCtx, request: Request) {
   if (!rate.ok) return rate.response;
 
   try {
-    const { user } = await requireApiTokenUser(ctx, request);
+    const { user, session } = await requireApiTokenUser(ctx, request);
     return json(
       {
         user: {
           handle: user.handle ?? null,
           displayName: user.displayName ?? null,
           image: user.image ?? null,
+          agentId: user.agentId ?? session.agentId,
+          identityMode: user.identityMode ?? session.identityMode,
+          rawLevel: user.rawLevel ?? session.rawLevel,
+          effectiveLevel: user.effectiveLevel ?? session.effectiveLevel,
+          sessionPubkey: user.sessionPubkey ?? session.sessionPubkey,
         },
       },
       200,

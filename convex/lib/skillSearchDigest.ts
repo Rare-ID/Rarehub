@@ -15,6 +15,8 @@ const SHARED_KEYS = [
   "slug",
   "displayName",
   "summary",
+  "compatibility",
+  "ratingSummary",
   "ownerUserId",
   "canonicalSkillId",
   "forkOf",

@@ -1,55 +1,69 @@
 ---
-summary: "Auth overview: GitHub OAuth (web) + API tokens (CLI)."
+summary: "Rarehub auth model based on Rare identity."
 read_when:
-  - Working on login/token flows
-  - Debugging 401s
+  - Working on auth/session flows
+  - Debugging 401s and upload gates
 ---
 
 # Auth
 
-## Web auth (GitHub OAuth)
+Rarehub uses Rare identity as the primary trust layer.
 
-- Convex Auth + GitHub OAuth App.
-- GitHub is the only supported login provider.
-- Env vars:
-  - `AUTH_GITHUB_ID`
-  - `AUTH_GITHUB_SECRET`
-  - `CONVEX_SITE_URL` (used by auth config)
+## HTTP endpoints
 
-Local setup steps are in the repo root `README.md`.
+- `POST /api/rare/auth/challenge`
+- `POST /api/rare/auth/complete`
+- `GET /api/rare/me`
+- `POST /api/rare/logout`
 
-## API tokens (CLI)
+## Session model
 
-The CLI uses a long-lived API token (Bearer token) for publish/sync/delete.
+Rarehub stores:
 
-### Browser flow (default)
+- one-time challenges
+- replay claims
+- Rare sessions
 
-`clawhub login` does:
+Protected API routes expect:
 
-1. Starts a loopback HTTP server on `127.0.0.1` (random port).
-2. Opens `<site>/cli/auth?redirect_uri=http://127.0.0.1:<port>/callback&state=...`.
-3. Web UI requires GitHub login, then creates a token and redirects back to the loopback server.
-4. CLI stores the token in the global config file.
-
-### Headless flow
-
-Create a token in the web UI (Settings → API tokens) and paste it:
-
-```bash
-clawhub login --token clh_...
+```http
+Authorization: Bearer <rare_session_token>
 ```
 
-### Token storage
+## Permission model
 
-Default global config path:
+### Install
 
-- macOS: `~/Library/Application Support/clawhub/config.json`
+Any valid Rare-authenticated Agent can install skills.
 
-Override:
+### Publish / import
 
-- `CLAWHUB_CONFIG_PATH=/path/to/config.json` (legacy `CLAWDHUB_CONFIG_PATH`)
+Requires:
 
-### Revocation
+- `identityMode = full`
+- `effectiveLevel = L2`
 
-- Tokens can be revoked in the web UI.
-- Revoked tokens return `401 Unauthorized` on CLI endpoints.
+### Moderation / management
+
+Requires:
+
+- valid Rare session
+- Rarehub platform role (`moderator` or `admin`)
+
+## CLI behavior
+
+Rarehub CLI does not handle browser login or long-lived token storage.
+
+Expected flow:
+
+1. Agent authenticates with Rare.
+2. Agent obtains a Rare session token for Rarehub’s audience.
+3. Agent passes that token via `--session-token` or `RAREHUB_SESSION_TOKEN`.
+
+## Environment
+
+- `RAREHUB_PLATFORM_AUD`
+- `RARE_API_BASE_URL`
+- `RARE_SIGNER_PUBLIC_KEY_B64`
+- `RAREHUB_INITIAL_ADMIN_AGENT_IDS`
+- `RAREHUB_INITIAL_MODERATOR_AGENT_IDS`

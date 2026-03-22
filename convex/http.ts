@@ -1,7 +1,7 @@
 import { ApiRoutes, LegacyApiRoutes } from "clawhub-schema";
 import { httpRouter } from "convex/server";
-import { auth } from "./auth";
 import { downloadZip } from "./downloads";
+import { rareHttpRoutes } from "./httpRare";
 import {
   cliPublishHttp,
   cliSkillDeleteHttp,
@@ -37,7 +37,9 @@ import { preflightHandler } from "./httpPreflight";
 
 const http = httpRouter();
 
-auth.addHttpRoutes(http);
+for (const route of rareHttpRoutes) {
+  http.route(route);
+}
 
 http.route({
   path: ApiRoutes.download,

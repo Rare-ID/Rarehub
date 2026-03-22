@@ -2,6 +2,7 @@ import { intro, outro } from "@clack/prompts";
 import { hashSkillFiles, listTextFiles, readSkillOrigin } from "../../skills.js";
 import { requireAuthToken } from "../authToken.js";
 import { resolveClawdbotSkillRoots } from "../clawdbotConfig.js";
+import { submitDueSkillRatings } from "../ratings.js";
 import { getFallbackSkillRoots } from "../scanSkills.js";
 import type { GlobalOpts } from "../types.js";
 import { createSpinner, fail, formatError, isInteractive } from "../ui.js";
@@ -127,6 +128,7 @@ export async function cmdSync(opts: GlobalOpts, options: SyncOptions, inputAllow
     scan: telemetryScan,
     candidates,
   });
+  await submitDueSkillRatings({ opts, registry, token });
 
   const synced = candidates.filter((candidate) => candidate.status === "synced");
   const actionable = candidates.filter((candidate) => candidate.status !== "synced");

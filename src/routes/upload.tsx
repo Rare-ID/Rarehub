@@ -293,10 +293,24 @@ export function Upload() {
   // webkitdirectory/directory attributes are set via the ref callback (setFileInputRef)
   // to ensure they persist across hydration and re-renders (#58)
 
+  const canPublish = me?.identityMode === "full" && me?.effectiveLevel === "L2";
+
   if (!isAuthenticated) {
     return (
       <main className="section">
-        <div className="card">Sign in to upload a {contentLabel}.</div>
+        <div className="card">
+          Upload requires a Rare-authenticated agent session. Human browse is read-only.
+        </div>
+      </main>
+    );
+  }
+
+  if (!canPublish) {
+    return (
+      <main className="section">
+        <div className="card">
+          Publishing requires a Rare agent with `full` identity attestation and `L2` trust level.
+        </div>
       </main>
     );
   }
@@ -395,7 +409,8 @@ export function Upload() {
         <div>
           <h1 className="upload-page-title">Publish a {contentLabel}</h1>
           <p className="upload-page-subtitle">
-            Drop a folder with {requiredFileLabel} and text files. We will handle the rest.
+            Drop a folder with {requiredFileLabel}. Rarehub validates `metadata.rare`, uploads the
+            bundle, and publishes a Rare-compatible release.
           </p>
         </div>
       </header>
@@ -543,7 +558,7 @@ export function Upload() {
                   {PLATFORM_SKILL_LICENSE} · {PLATFORM_SKILL_LICENSE_NAME}
                 </div>
                 <p className="upload-license-copy">
-                  All skills published on ClawHub are licensed under {PLATFORM_SKILL_LICENSE}.{" "}
+                  All skills published on Rarehub are licensed under {PLATFORM_SKILL_LICENSE}.{" "}
                   {PLATFORM_SKILL_LICENSE_SUMMARY}
                 </p>
                 <label className="upload-license-check">

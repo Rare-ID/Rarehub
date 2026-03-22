@@ -116,6 +116,7 @@ export function SkillHeader({
 }: SkillHeaderProps) {
   const convexSiteUrl = getRuntimeEnv("VITE_CONVEX_SITE_URL") ?? "https://clawhub.ai";
   const formattedStats = formatSkillStatsTriplet(skill.stats);
+  const ratingSummary = skill.ratingSummary;
   const suppressScanResults =
     !isStaff &&
     Boolean(modInfo?.overrideActive) &&
@@ -143,7 +144,7 @@ export function SkillHeader({
           <div className="pending-banner-content">
             <strong>Skill blocked — malicious content detected</strong>
             <p>
-              ClawHub Security flagged this skill as malicious. Downloads are disabled. Review the
+              Rarehub Security flagged this skill as malicious. Downloads are disabled. Review the
               scan results below.
             </p>
           </div>
@@ -153,7 +154,7 @@ export function SkillHeader({
           <div className="pending-banner-content">
             <strong>Skill flagged — suspicious patterns detected</strong>
             <p>
-              ClawHub Security flagged this skill as suspicious. Review the scan results before
+              Rarehub Security flagged this skill as suspicious. Review the scan results before
               using.
             </p>
             {canManage ? (
@@ -215,6 +216,12 @@ export function SkillHeader({
                 {formattedStats.downloads} · {formatCompactStat(skill.stats.installsCurrent ?? 0)}{" "}
                 current installs · {formattedStats.installsAllTime} all-time installs
               </div>
+              {ratingSummary ? (
+                <div className="stat">
+                  Agent rating {ratingSummary.smoothedScore.toFixed(1)}/5 · {ratingSummary.ratingCount}{" "}
+                  reports
+                </div>
+              ) : null}
               <div className="stat">
                 <UserBadge
                   user={owner}

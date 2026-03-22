@@ -67,7 +67,7 @@ describe("prod http smoke", () => {
   it("serves the home page shell from prod", async () => {
     const html = await fetchHtml("/");
 
-    expect(html).toContain("<title>ClawHub");
+    expect(html).toContain("<title>Rarehub");
     expect(html).toContain('href="/skills"');
     expect(html).toContain('href="/upload"');
     expect(html).not.toContain("Something went wrong!");
@@ -78,7 +78,7 @@ describe("prod http smoke", () => {
     const owner = detail.owner.handle || getSkillOwner();
     const html = await fetchHtml(`/${owner}/${detail.skill.slug}`);
 
-    expect(html).toContain(`<title>${detail.skill.displayName} — ClawHub</title>`);
+    expect(html).toContain(`<title>${detail.skill.displayName} — Rarehub</title>`);
     expect(html).toContain(
       `<link rel="canonical" href="${getSiteBase()}/${owner}/${detail.skill.slug}"/>`,
     );
